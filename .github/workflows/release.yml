@@ -1,0 +1,33 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+          choco install innosetup -y --no-progress
+          choco install ffmpeg-full -y --no-progress
+      - name: Test
+        run: python -m pytest tests
+      - name: Build
+        shell: cmd
+        run: |
+          for /f "delims=" %%i in ('where ffmpeg') do set FFEXE=%%i
+          for %%i in ("%FFEXE%") do set HC_FFMPEG_DIR=%%~dpi
+          call build.bat "%HC_FFMPEG_DIR%"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/release/Recaster-Setup.exe
+            dist/release/Recaster-portable.zip
+            dist/release/SHA256SUMS.txt
