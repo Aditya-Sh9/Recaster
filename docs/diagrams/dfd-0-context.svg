@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="d0-t d0-d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="d0-t">Level-0 context data flow diagram of Recaster</title>
+  <desc id="d0-d">Recaster is a single process on the user's PC. It exchanges data with the user, Windows Explorer, the local disk, the Windows registry (current user only), and local helper programs: FFmpeg, Microsoft Office and optionally Pandoc. There is no connection to the internet.</desc>
+  <defs>
+    <marker id="d0-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <style>
+      .ent{fill:#f1f2f4;stroke:#1c1c20;stroke-width:2}
+      .ents{fill:#c9cbd3}
+      .proc{fill:#3a3a44;stroke:#1c1c20;stroke-width:2}
+      .flow{fill:none;stroke:#475569;stroke-width:1.8}
+      .t{font-size:16px;font-weight:700;fill:#1c1c28}
+      .s{font-size:13px;fill:#334155}
+      .l{font-size:13px;fill:#0f172a}
+      .lb{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+      .pt{font-size:22px;font-weight:700;fill:#ffffff}
+      .ps{font-size:13px;fill:#e5e7eb}
+      .no{fill:#fff1f2;stroke:#e11d48;stroke-width:2;stroke-dasharray:6 4}
+      .not{font-size:14px;font-weight:700;fill:#9f1239}
+    </style>
+  </defs>
+  <rect width="960" height="600" fill="#ffffff"/>
+
+  <!-- central process -->
+  <circle cx="480" cy="300" r="112" class="proc"/>
+  <text x="480" y="270" text-anchor="middle" class="ps">Process 0</text>
+  <text x="480" y="302" text-anchor="middle" class="pt">Recaster</text>
+  <text x="480" y="326" text-anchor="middle" class="ps">tray app, one per user</text>
+  <text x="480" y="345" text-anchor="middle" class="ps">runs fully offline</text>
+
+  <!-- entities (shadowed rectangles = external entities) -->
+  <g>
+    <rect x="46" y="54" width="200" height="74" class="ents" rx="4"/><rect x="40" y="48" width="200" height="74" class="ent" rx="4"/>
+    <text x="140" y="80" text-anchor="middle" class="t">User</text><text x="140" y="102" text-anchor="middle" class="s">keyboard, mouse, eyes</text>
+  </g>
+  <g>
+    <rect x="726" y="54" width="200" height="74" class="ents" rx="4"/><rect x="720" y="48" width="200" height="74" class="ent" rx="4"/>
+    <text x="820" y="80" text-anchor="middle" class="t">Windows Explorer</text><text x="820" y="102" text-anchor="middle" class="s">and the Desktop</text>
+  </g>
+  <g>
+    <rect x="46" y="264" width="200" height="74" class="ents" rx="4"/><rect x="40" y="258" width="200" height="74" class="ent" rx="4"/>
+    <text x="140" y="290" text-anchor="middle" class="t">Local disk</text><text x="140" y="312" text-anchor="middle" class="s">your files, local drives only</text>
+  </g>
+  <g>
+    <rect x="726" y="264" width="200" height="74" class="ents" rx="4"/><rect x="720" y="258" width="200" height="74" class="ent" rx="4"/>
+    <text x="820" y="290" text-anchor="middle" class="t">Windows registry</text><text x="820" y="312" text-anchor="middle" class="s">HKEY_CURRENT_USER only</text>
+  </g>
+  <g>
+    <rect x="46" y="478" width="200" height="74" class="ents" rx="4"/><rect x="40" y="472" width="200" height="74" class="ent" rx="4"/>
+    <text x="140" y="504" text-anchor="middle" class="t">FFmpeg / ffprobe</text><text x="140" y="526" text-anchor="middle" class="s">bundled helper programs</text>
+  </g>
+  <g>
+    <rect x="386" y="508" width="200" height="74" class="ents" rx="4"/><rect x="380" y="502" width="200" height="74" class="ent" rx="4"/>
+    <text x="480" y="534" text-anchor="middle" class="t">Microsoft Office</text><text x="480" y="556" text-anchor="middle" class="s">if installed (COM)</text>
+  </g>
+  <g>
+    <rect x="726" y="478" width="200" height="74" class="ents" rx="4"/><rect x="720" y="472" width="200" height="74" class="ent" rx="4"/>
+    <text x="820" y="504" text-anchor="middle" class="t">Pandoc</text><text x="820" y="526" text-anchor="middle" class="s">optional, if installed</text>
+  </g>
+
+  <!-- flows: user -->
+  <path d="M190,122 C230,190 330,215 392,232" class="flow" marker-end="url(#d0-a)"/>
+  <path d="M370,250 C300,225 200,190 120,128" class="flow" marker-end="url(#d0-a)"/>
+  <rect x="236" y="148" width="176" height="22" rx="4" class="lb"/><text x="324" y="164" text-anchor="middle" class="l">Shift, cursor, clicks, times</text>
+  <rect x="92" y="190" width="168" height="22" rx="4" class="lb"/><text x="176" y="206" text-anchor="middle" class="l">popup, progress, toasts</text>
+
+  <!-- explorer -->
+  <path d="M770,122 C730,190 630,215 568,232" class="flow" marker-end="url(#d0-a)"/>
+  <path d="M590,252 C660,228 780,190 845,128" class="flow" marker-end="url(#d0-a)"/>
+  <rect x="524" y="140" width="214" height="40" rx="4" class="lb"/><text x="631" y="156" text-anchor="middle" class="l">item name, folder, selection,</text><text x="631" y="173" text-anchor="middle" class="l">right-click job (command line)</text>
+  <rect x="740" y="190" width="130" height="22" rx="4" class="lb"/><text x="805" y="206" text-anchor="middle" class="l">"show in folder"</text>
+
+  <!-- disk -->
+  <path d="M240,284 L364,284" class="flow" marker-end="url(#d0-a)"/>
+  <path d="M368,316 L244,316" class="flow" marker-end="url(#d0-a)"/>
+  <rect x="246" y="258" width="112" height="22" rx="4" class="lb"/><text x="302" y="274" text-anchor="middle" class="l">source file</text>
+  <rect x="246" y="320" width="112" height="22" rx="4" class="lb"/><text x="302" y="336" text-anchor="middle" class="l">new file</text>
+
+  <!-- registry -->
+  <path d="M594,290 L716,290" class="flow" marker-end="url(#d0-a)"/>
+  <rect x="600" y="296" width="114" height="22" rx="4" class="lb"/><text x="657" y="312" text-anchor="middle" class="l">Run value, verbs</text>
+
+  <!-- ffmpeg -->
+  <path d="M396,376 C330,430 280,470 246,486" class="flow" marker-end="url(#d0-a)"/>
+  <path d="M240,520 C300,500 360,450 410,392" class="flow" marker-end="url(#d0-a)"/>
+  <rect x="246" y="410" width="130" height="22" rx="4" class="lb"/><text x="311" y="426" text-anchor="middle" class="l">argument list</text>
+  <rect x="300" y="452" width="116" height="22" rx="4" class="lb"/><text x="358" y="468" text-anchor="middle" class="l">progress, exit</text>
+
+  <!-- office -->
+  <path d="M468,412 L468,498" class="flow" marker-end="url(#d0-a)"/>
+  <path d="M492,498 L492,414" class="flow" marker-end="url(#d0-a)"/>
+  <rect x="500" y="440" width="128" height="22" rx="4" class="lb"/><text x="564" y="456" text-anchor="middle" class="l">open / save as</text>
+
+  <!-- pandoc -->
+  <path d="M566,376 C630,430 680,470 718,486" class="flow" marker-end="url(#d0-a)"/>
+  <path d="M722,520 C660,500 600,450 552,392" class="flow" marker-end="url(#d0-a)"/>
+  <rect x="644" y="410" width="132" height="22" rx="4" class="lb"/><text x="710" y="426" text-anchor="middle" class="l">--sandbox args</text>
+
+  <!-- no internet -->
+  <rect x="384" y="22" width="192" height="58" rx="29" class="no"/>
+  <text x="480" y="47" text-anchor="middle" class="not">Internet</text>
+  <text x="480" y="67" text-anchor="middle" font-size="12" fill="#9f1239">no connection, no telemetry</text>
+  <line x1="480" y1="82" x2="480" y2="178" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 4"/>
+  <line x1="468" y1="122" x2="492" y2="146" stroke="#e11d48" stroke-width="3"/><line x1="492" y1="122" x2="468" y2="146" stroke="#e11d48" stroke-width="3"/>
+</svg>

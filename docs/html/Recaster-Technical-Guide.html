@@ -1,0 +1,1313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recaster – Technical guide</title>
+<meta name="author" content="Recaster contributors">
+<meta name="description" content="Architecture, data flows, security model, build and extension guide for Recaster.">
+<style>
+/* Recaster guides: shared design system (screen + print). Built to PDF by tools/build_docs.py. */
+:root {
+  --accent: #3a3a44; --accent-dark: #1c1c20; --accent-deep: #1c1c20; --accent-soft: #f1f2f4; --accent-line: #c9cbd3;
+  --ink: #0f172a; --ink-2: #334155; --muted: #64748b; --line: #e2e8f0; --paper: #ffffff; --wash: #f8fafc;
+  --image: #0d9488; --image-bg: #ccfbf1; --video: #475569; --video-bg: #ececf0; --audio: #b45309; --audio-bg: #fef3c7;
+  --pdf: #dc2626; --pdf-bg: #fee2e2; --data: #15803d; --data-bg: #dcfce7; --doc: #2563eb; --doc-bg: #dbeafe;
+  --warm: #f59e0b; --warm-dark: #b45309; --ok: #047857; --ok-bg: #ecfdf5; --warn: #b45309; --warn-bg: #fffbeb; --bad: #be123c; --bad-bg: #fff1f2;
+}
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: "Segoe UI", "Segoe UI Variable Text", Arial, sans-serif; color: var(--ink);
+  font-size: 10.6pt; line-height: 1.5; background: var(--paper); }
+.page-wrap { max-width: 900px; margin: 0 auto; padding: 0 18px; }
+h1, h2, h3, h4 { line-height: 1.2; margin: 0; color: var(--accent-deep); }
+h2 { font-size: 21pt; font-weight: 800; margin: 0 0 4mm; letter-spacing: -0.3px; }
+h2 .num { display: inline-block; box-shadow: 0 1.2mm 0 var(--warm); min-width: 11mm; height: 11mm; line-height: 11mm; border-radius: 3mm; margin-right: 3mm;
+  background: var(--accent); color: #fff; font-size: 14pt; text-align: center; vertical-align: 2px; }
+h3 { font-size: 13pt; font-weight: 750; margin: 5mm 0 2mm; color: var(--accent-dark); }
+h4, .h4 { font-size: 11pt; font-weight: 700; margin: 3mm 0 1mm; color: var(--ink); }
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin: 0 0 1.2mm; }
+a { color: var(--accent-dark); text-decoration: none; border-bottom: 1px solid var(--accent-line); }
+code, .mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.9em; background: #f1f5f9;
+  border: 1px solid #e2e8f0; border-radius: 4px; padding: 1px 8px; color: #1e293b; }
+pre { font-family: "Cascadia Mono", Consolas, monospace; font-size: 8.6pt; line-height: 1.45; background: #0f172a;
+  color: #e2e8f0; border-radius: 3mm; padding: 4mm 4.5mm; margin: 0 0 3mm; white-space: pre-wrap; word-break: break-word;
+  break-inside: avoid; }
+pre code { background: none; border: 0; color: inherit; padding: 0; font-size: 1em; }
+.lead { font-size: 12pt; color: var(--ink-2); margin-bottom: 4mm; }
+.muted { color: var(--muted); }
+.small { font-size: 9pt; }
+.center { text-align: center; }
+
+/* sections: each h2 section starts a page */
+section.chapter { break-before: page; }
+section.chapter.cont { break-before: auto; margin-top: 8mm; }
+.keep { break-inside: avoid; }
+
+/* cards + grids */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3.5mm; margin: 0 0 4mm; }
+.grid3.compact .card { font-size: 9.4pt; padding: 3.4mm 3.6mm; }
+.grid3.compact .card .h4 { font-size: 10pt; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 4mm; padding: 4mm 4.2mm;
+  break-inside: avoid; box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04); }
+.card h4, .card .h4 { margin-top: 0; }
+.card.tint { background: var(--accent-soft); border-color: var(--accent-line); }
+.card .icon { display: inline-flex; width: 9mm; height: 9mm; border-radius: 2.5mm; align-items: center;
+  justify-content: center; font-weight: 800; color: #fff; background: var(--accent); margin-bottom: 2mm; font-size: 12pt; }
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+.card p.rec { font-size: 9pt; color: var(--ok); background: var(--ok-bg); border: 1px solid #a7f3d0; border-radius: 2mm;
+  padding: 2.2mm 3.2mm; }
+
+/* callouts */
+.callout { border-radius: 3.5mm; padding: 4mm 4.5mm 4mm 14mm; margin: 0 0 4mm; position: relative;
+  break-inside: avoid; border: 1px solid; }
+.callout::before { position: absolute; left: 4mm; top: 3.3mm; width: 7mm; height: 7mm; border-radius: 50%;
+  color: #fff; font-weight: 800; text-align: center; line-height: 7mm; font-size: 10pt; }
+.callout.tip { background: var(--accent-soft); border-color: var(--accent-line); }
+.callout.tip::before { content: "i"; background: var(--accent); }
+.callout.ok { background: var(--ok-bg); border-color: #a7f3d0; }
+.callout.ok::before { content: "✓"; background: var(--ok); }
+.callout.warn { background: var(--warn-bg); border-color: #fde68a; }
+.callout.warn::before { content: "!"; background: var(--warn); }
+.callout.bad { background: var(--bad-bg); border-color: #fecdd3; }
+.callout.bad::before { content: "✕"; background: var(--bad); }
+.callout b:first-child { color: var(--ink); }
+.callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* badges per file category */
+.badge { display: inline-block; max-width: 100%; border-radius: 99px; padding: 1mm 3.4mm; font-size: 8.6pt; font-weight: 700;
+  border: 1px solid currentColor; line-height: 1.55; white-space: nowrap; }
+.b-image { color: var(--image); background: var(--image-bg); }
+.b-video { color: var(--video); background: var(--video-bg); }
+.b-audio { color: var(--audio); background: var(--audio-bg); }
+.b-pdf { color: var(--pdf); background: var(--pdf-bg); }
+.b-data { color: var(--data); background: var(--data-bg); }
+.b-doc { color: var(--doc); background: var(--doc-bg); }
+.b-act { color: #3f3f46; background: #f4f4f5; }
+.b-acc { color: #fff; background: var(--accent); border-color: var(--accent); }
+.kbd { display: inline-block; font-family: "Segoe UI", Arial, sans-serif; font-size: 8.8pt; font-weight: 700;
+  border: 1px solid #c9cbd3; border-bottom-width: 2.5px; border-radius: 1.6mm; padding: 0.3mm 2.2mm; background: #fff;
+  color: var(--accent-deep); }
+
+/* steps */
+.steps { counter-reset: step; list-style: none; padding: 0; margin: 0 0 4mm; }
+.steps > li { counter-increment: step; position: relative; padding: 0 0 0 12mm; margin: 0 0 3mm; min-height: 9mm; }
+.steps > li::before { content: counter(step); position: absolute; left: 0; top: -0.5mm; width: 8.5mm; height: 8.5mm;
+  border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; text-align: center; line-height: 8.5mm; }
+
+/* figures */
+figure { margin: 0 0 5mm; break-inside: avoid; text-align: center; }
+figure svg, figure img { max-width: 100%; height: auto; display: block; margin: 0 auto; border-radius: 3mm; }
+figure.framed svg { border: 1px solid var(--line); }
+figure.sm svg { max-width: 74%; }
+figure.xs svg { max-width: 62%; }
+figcaption { font-size: 8.8pt; color: var(--muted); margin-top: 2mm; }
+figcaption b { color: var(--ink-2); }
+
+/* tables */
+table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 0 0 4mm; font-size: 9.2pt;
+  border: 1px solid var(--line); border-radius: 3mm; overflow: hidden; }
+thead { display: table-header-group; }
+th { background: var(--accent-soft); color: var(--accent-deep); text-align: left; font-weight: 700; padding: 3.2mm 3.6mm;
+  border-bottom: 1px solid var(--accent-line); }
+td { padding: 3.2mm 3.6mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+tr { break-inside: avoid; }
+tbody tr:nth-child(even) td { background: #fbfcfe; }
+td.k { font-weight: 700; white-space: nowrap; }
+td.rec-cell { color: var(--ok); font-weight: 600; }
+
+/* glossary */
+dl.gloss { display: grid; grid-template-columns: 25mm 1fr 25mm 1fr; gap: 1.6mm 3mm; margin: 0; font-size: 9.2pt; line-height: 1.4; }
+dl.gloss dt { font-weight: 700; color: var(--accent-dark); }
+dl.gloss dd { margin: 0; }
+
+/* FAQ */
+.faq { font-size: 9.8pt; break-inside: avoid; background: var(--wash); border: 1px solid var(--line); border-radius: 2.5mm;
+  padding: 3mm 4mm; margin: 0 0 2.4mm; }
+.faq .h4::before { content: "?"; display: inline-block; width: 4.6mm; height: 4.6mm; border-radius: 50%;
+  background: var(--warm); color: #fff; font-size: 8pt; text-align: center; line-height: 4.6mm; margin-right: 2mm; }
+.faq .h4 { margin: 0 0 1mm; }
+.faq p:last-child, .faq ol:last-child, .faq ul:last-child { margin-bottom: 0; }
+
+/* cover */
+.cover { height: 297mm; width: 210mm; position: relative; overflow: hidden; color: #fff; break-after: page;
+  background: #1c1c20; }
+.cover .band { position: absolute; left: 0; right: 0; bottom: 0; height: 9mm; background: var(--warm); }
+.cover .blob { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, 0.05); }
+.cover .inner { position: absolute; left: 20mm; right: 20mm; top: 30mm; }
+.cover .logo { width: 26mm; height: 26mm; border-radius: 7mm; }
+.cover .logo svg { width: 26mm; height: 26mm; display: block; }
+.cover h1 { color: #fff; font-size: 40pt; font-weight: 800; margin: 9mm 0 2mm; letter-spacing: -1px; }
+.cover .sub { font-size: 17pt; color: #e5e7eb; margin: 0 0 8mm; }
+.cover .pills span { display: inline-block; margin: 0 2mm 2mm 0; padding: 1.4mm 4.2mm; border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.12); font-weight: 700; font-size: 10pt; }
+.cover .art { position: absolute; left: 20mm; right: 20mm; top: 128mm; }
+.cover .art svg { width: 100%; height: auto; border-radius: 4mm; }
+.cover .foot { position: absolute; left: 20mm; right: 20mm; bottom: 16mm; font-size: 9.5pt; color: #c9cbd3;
+  display: flex; justify-content: space-between; }
+.cover .audience { display: inline-block; background: var(--warm); color: #1c1917; font-weight: 800; border-radius: 99px;
+  padding: 2.2mm 5mm; font-size: 10.5pt; margin-bottom: 4mm; }
+
+/* table of contents */
+.toc { list-style: none; padding: 0; margin: 2mm 0 0; }
+.toc li { display: flex; align-items: baseline; gap: 2mm; padding: 2.2mm 0; border-bottom: 1px dashed var(--line);
+  font-size: 11.5pt; margin: 0; }
+.toc li .n { width: 9mm; height: 7mm; border-radius: 2mm; background: var(--accent-soft); color: var(--accent-dark);
+  font-weight: 800; text-align: center; line-height: 7mm; font-size: 9.5pt; flex: none; }
+.toc li .t { flex: 1; }
+.toc li .t small { display: block; color: var(--muted); font-size: 9pt; }
+.toc li .p { font-weight: 700; color: var(--accent-dark); min-width: 8mm; text-align: right; }
+
+/* print */
+@page { size: A4; margin: 17mm 15mm 16mm 15mm;
+  @top-left { content: "Recaster"; font: 700 8.5pt "Segoe UI", Arial, sans-serif; color: #3a3a44; }
+  @top-right { content: var(--doc-title, ""); font: 8.5pt "Segoe UI", Arial, sans-serif; color: #64748b; }
+  @bottom-left { content: "Recaster contributors · MIT licence"; font: 8pt "Segoe UI", Arial, sans-serif; color: #94a3b8; }
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 700 8.5pt "Segoe UI", Arial, sans-serif; color: #1c1c20; }
+}
+@page :first { margin: 0; @top-left { content: none; } @top-right { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } }
+@page wide { size: A4 landscape; margin: 13mm 14mm 13mm 14mm; }
+.wide { page: wide; break-before: page; }
+.wide figure svg { max-height: 165mm; width: auto; max-width: 100%; }
+@media print {
+  .page-wrap { max-width: none; padding: 0; }
+  a { border-bottom: 0; }
+}
+@media screen {
+  body { background: #e2e8f0; }
+  .page-wrap { background: #fff; padding: 10mm 14mm 16mm; }
+  .cover { width: auto; height: auto; min-height: 220mm; margin: 0 -14mm 8mm; }
+  section.chapter { border-top: 1px solid var(--line); padding-top: 8mm; margin-top: 8mm; }
+}
+
+@page { @top-right { content: "Technical guide · v1.0.0"; } }
+
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="blob" style="width:150mm;height:150mm;right:-50mm;top:-40mm"></div>
+  <div class="blob" style="width:90mm;height:90mm;left:-30mm;bottom:40mm"></div>
+  <div class="inner">
+    <div class="audience">The technical guide · developers and power users</div>
+    <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="3" y="3" width="58" height="58" rx="15" fill="#1c1c20"/><rect x="3.8" y="3.8" width="56.4" height="56.4" rx="14.2" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.6"/><path d="M14 25V18a4 4 0 0 1 4-4h7M39 14h7a4 4 0 0 1 4 4v7M50 39v7a4 4 0 0 1-4 4h-7M25 50h-7a4 4 0 0 1-4-4v-7" fill="none" stroke="#f2f2f4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 20.5 L43 32 H37 V43.5 H27 V32 H21 Z" fill="#4fc29b" stroke="#4fc29b" stroke-width="3" stroke-linejoin="round"/></svg></div>
+    <h1>Recaster internals</h1>
+    <div class="sub">Architecture, data flows, threat model, build and extension guide.</div>
+    <div class="pills"><span>Python 3.10</span><span>PySide6 / Qt 6</span><span>UI Automation</span><span>FFmpeg</span><span>pypdfium2</span><span>Office COM</span><span>MIT</span></div>
+  </div>
+  <div class="art" style="top:120mm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="d0-t d0-d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="d0-t">Level-0 context data flow diagram of Recaster</title>
+  <desc id="d0-d">Recaster is a single process on the user's PC. It exchanges data with the user, Windows Explorer, the local disk, the Windows registry (current user only), and local helper programs: FFmpeg, Microsoft Office and optionally Pandoc. There is no connection to the internet.</desc>
+  <defs>
+    <marker id="d0-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <style>
+      .dfd0contex-ent{fill:#f1f2f4;stroke:#1c1c20;stroke-width:2}
+      .dfd0contex-ents{fill:#c9cbd3}
+      .dfd0contex-proc{fill:#3a3a44;stroke:#1c1c20;stroke-width:2}
+      .dfd0contex-flow{fill:none;stroke:#475569;stroke-width:1.8}
+      .dfd0contex-t{font-size:16px;font-weight:700;fill:#1c1c28}
+      .dfd0contex-s{font-size:13px;fill:#334155}
+      .dfd0contex-l{font-size:13px;fill:#0f172a}
+      .dfd0contex-lb{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+      .dfd0contex-pt{font-size:22px;font-weight:700;fill:#ffffff}
+      .dfd0contex-ps{font-size:13px;fill:#e5e7eb}
+      .dfd0contex-no{fill:#fff1f2;stroke:#e11d48;stroke-width:2;stroke-dasharray:6 4}
+      .dfd0contex-not{font-size:14px;font-weight:700;fill:#9f1239}
+    </style>
+  </defs>
+  <rect width="960" height="600" fill="#ffffff"/>
+
+  <!-- central process -->
+  <circle cx="480" cy="300" r="112" class="dfd0contex-proc"/>
+  <text x="480" y="270" text-anchor="middle" class="dfd0contex-ps">Process 0</text>
+  <text x="480" y="302" text-anchor="middle" class="dfd0contex-pt">Recaster</text>
+  <text x="480" y="326" text-anchor="middle" class="dfd0contex-ps">tray app, one per user</text>
+  <text x="480" y="345" text-anchor="middle" class="dfd0contex-ps">runs fully offline</text>
+
+  <!-- entities (shadowed rectangles = external entities) -->
+  <g>
+    <rect x="46" y="54" width="200" height="74" class="dfd0contex-ents" rx="4"/><rect x="40" y="48" width="200" height="74" class="dfd0contex-ent" rx="4"/>
+    <text x="140" y="80" text-anchor="middle" class="dfd0contex-t">User</text><text x="140" y="102" text-anchor="middle" class="dfd0contex-s">keyboard, mouse, eyes</text>
+  </g>
+  <g>
+    <rect x="726" y="54" width="200" height="74" class="dfd0contex-ents" rx="4"/><rect x="720" y="48" width="200" height="74" class="dfd0contex-ent" rx="4"/>
+    <text x="820" y="80" text-anchor="middle" class="dfd0contex-t">Windows Explorer</text><text x="820" y="102" text-anchor="middle" class="dfd0contex-s">and the Desktop</text>
+  </g>
+  <g>
+    <rect x="46" y="264" width="200" height="74" class="dfd0contex-ents" rx="4"/><rect x="40" y="258" width="200" height="74" class="dfd0contex-ent" rx="4"/>
+    <text x="140" y="290" text-anchor="middle" class="dfd0contex-t">Local disk</text><text x="140" y="312" text-anchor="middle" class="dfd0contex-s">your files, local drives only</text>
+  </g>
+  <g>
+    <rect x="726" y="264" width="200" height="74" class="dfd0contex-ents" rx="4"/><rect x="720" y="258" width="200" height="74" class="dfd0contex-ent" rx="4"/>
+    <text x="820" y="290" text-anchor="middle" class="dfd0contex-t">Windows registry</text><text x="820" y="312" text-anchor="middle" class="dfd0contex-s">HKEY_CURRENT_USER only</text>
+  </g>
+  <g>
+    <rect x="46" y="478" width="200" height="74" class="dfd0contex-ents" rx="4"/><rect x="40" y="472" width="200" height="74" class="dfd0contex-ent" rx="4"/>
+    <text x="140" y="504" text-anchor="middle" class="dfd0contex-t">FFmpeg / ffprobe</text><text x="140" y="526" text-anchor="middle" class="dfd0contex-s">bundled helper programs</text>
+  </g>
+  <g>
+    <rect x="386" y="508" width="200" height="74" class="dfd0contex-ents" rx="4"/><rect x="380" y="502" width="200" height="74" class="dfd0contex-ent" rx="4"/>
+    <text x="480" y="534" text-anchor="middle" class="dfd0contex-t">Microsoft Office</text><text x="480" y="556" text-anchor="middle" class="dfd0contex-s">if installed (COM)</text>
+  </g>
+  <g>
+    <rect x="726" y="478" width="200" height="74" class="dfd0contex-ents" rx="4"/><rect x="720" y="472" width="200" height="74" class="dfd0contex-ent" rx="4"/>
+    <text x="820" y="504" text-anchor="middle" class="dfd0contex-t">Pandoc</text><text x="820" y="526" text-anchor="middle" class="dfd0contex-s">optional, if installed</text>
+  </g>
+
+  <!-- flows: user -->
+  <path d="M190,122 C230,190 330,215 392,232" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <path d="M370,250 C300,225 200,190 120,128" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <rect x="236" y="148" width="176" height="22" rx="4" class="dfd0contex-lb"/><text x="324" y="164" text-anchor="middle" class="dfd0contex-l">Shift, cursor, clicks, times</text>
+  <rect x="92" y="190" width="168" height="22" rx="4" class="dfd0contex-lb"/><text x="176" y="206" text-anchor="middle" class="dfd0contex-l">popup, progress, toasts</text>
+
+  <!-- explorer -->
+  <path d="M770,122 C730,190 630,215 568,232" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <path d="M590,252 C660,228 780,190 845,128" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <rect x="524" y="140" width="214" height="40" rx="4" class="dfd0contex-lb"/><text x="631" y="156" text-anchor="middle" class="dfd0contex-l">item name, folder, selection,</text><text x="631" y="173" text-anchor="middle" class="dfd0contex-l">right-click job (command line)</text>
+  <rect x="740" y="190" width="130" height="22" rx="4" class="dfd0contex-lb"/><text x="805" y="206" text-anchor="middle" class="dfd0contex-l">"show in folder"</text>
+
+  <!-- disk -->
+  <path d="M240,284 L364,284" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <path d="M368,316 L244,316" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <rect x="246" y="258" width="112" height="22" rx="4" class="dfd0contex-lb"/><text x="302" y="274" text-anchor="middle" class="dfd0contex-l">source file</text>
+  <rect x="246" y="320" width="112" height="22" rx="4" class="dfd0contex-lb"/><text x="302" y="336" text-anchor="middle" class="dfd0contex-l">new file</text>
+
+  <!-- registry -->
+  <path d="M594,290 L716,290" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <rect x="600" y="296" width="114" height="22" rx="4" class="dfd0contex-lb"/><text x="657" y="312" text-anchor="middle" class="dfd0contex-l">Run value, verbs</text>
+
+  <!-- ffmpeg -->
+  <path d="M396,376 C330,430 280,470 246,486" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <path d="M240,520 C300,500 360,450 410,392" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <rect x="246" y="410" width="130" height="22" rx="4" class="dfd0contex-lb"/><text x="311" y="426" text-anchor="middle" class="dfd0contex-l">argument list</text>
+  <rect x="300" y="452" width="116" height="22" rx="4" class="dfd0contex-lb"/><text x="358" y="468" text-anchor="middle" class="dfd0contex-l">progress, exit</text>
+
+  <!-- office -->
+  <path d="M468,412 L468,498" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <path d="M492,498 L492,414" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <rect x="500" y="440" width="128" height="22" rx="4" class="dfd0contex-lb"/><text x="564" y="456" text-anchor="middle" class="dfd0contex-l">open / save as</text>
+
+  <!-- pandoc -->
+  <path d="M566,376 C630,430 680,470 718,486" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <path d="M722,520 C660,500 600,450 552,392" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <rect x="644" y="410" width="132" height="22" rx="4" class="dfd0contex-lb"/><text x="710" y="426" text-anchor="middle" class="dfd0contex-l">--sandbox args</text>
+
+  <!-- no internet -->
+  <rect x="384" y="22" width="192" height="58" rx="29" class="dfd0contex-no"/>
+  <text x="480" y="47" text-anchor="middle" class="dfd0contex-not">Internet</text>
+  <text x="480" y="67" text-anchor="middle" font-size="12" fill="#9f1239">no connection, no telemetry</text>
+  <line x1="480" y1="82" x2="480" y2="178" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 4"/>
+  <line x1="468" y1="122" x2="492" y2="146" stroke="#e11d48" stroke-width="3"/><line x1="492" y1="122" x2="468" y2="146" stroke="#e11d48" stroke-width="3"/>
+</svg></div>
+  <div class="foot"><span>Version 1.0.0</span><span>Copyright (c) 2026 Recaster contributors</span></div>
+</div>
+
+<div class="page-wrap">
+<h2>Contents</h2>
+<p class="lead">Every number and every security claim in this guide was checked against the source of version 1.0.0. File and function names refer to the repository root.</p>
+<ol class="toc"><li><span class="n">1</span><span class="t"><a href="#arch">Architecture overview</a><small>context diagram, stack, design rules</small></span><span class="p">3</span></li><li><span class="n">2</span><span class="t"><a href="#modules">Module map</a><small>what lives where</small></span><span class="p">4</span></li><li><span class="n">3</span><span class="t"><a href="#threads">Processes, threads and the Level-1 DFD</a></span><span class="p">5</span></li><li><span class="n">4</span><span class="t"><a href="#threads2">Thread model</a></span><span class="p">6</span></li><li><span class="n">5</span><span class="t"><a href="#hover">Hover pipeline</a><small>Shift poll → UIA lookup → path → popup</small></span><span class="p">7</span></li><li><span class="n">6</span><span class="t"><a href="#hover2">Hover pipeline details</a></span><span class="p">8</span></li><li><span class="n">7</span><span class="t"><a href="#engine">Conversion engine and routing table</a><small>generated from engine.targets_for</small></span><span class="p">9</span></li><li><span class="n">8</span><span class="t"><a href="#pipeline">Conversion pipeline per engine family</a></span><span class="p">12</span></li><li><span class="n">9</span><span class="t"><a href="#jobs">Jobs, batches and cancel</a></span><span class="p">13</span></li><li><span class="n">10</span><span class="t"><a href="#ipc">Right-click menu, IPC and batching</a></span><span class="p">14</span></li><li><span class="n">11</span><span class="t"><a href="#reg">Registry layout and persistence</a><small>files, formats, locations</small></span><span class="p">15</span></li><li><span class="n">12</span><span class="t"><a href="#settings">Settings reference</a><small>generated from prefs + ui.SETTINGS_TEXT</small></span><span class="p">16</span></li><li><span class="n">13</span><span class="t"><a href="#perf">Performance and memory</a><small>measured numbers and the design behind them</small></span><span class="p">18</span></li><li><span class="n">14</span><span class="t"><a href="#threat">Threat model</a><small>assets, attackers, assumptions</small></span><span class="p">19</span></li><li><span class="n">15</span><span class="t"><a href="#controls">Security controls</a><small>each one traced to the code</small></span><span class="p">20</span></li><li><span class="n">16</span><span class="t"><a href="#build">Build, packaging and release</a><small>PyInstaller, Inno Setup, checksums, CI</small></span><span class="p">21</span></li><li><span class="n">17</span><span class="t"><a href="#licensing">Licensing</a></span><span class="p">22</span></li><li><span class="n">18</span><span class="t"><a href="#extend">Extension guide: adding a format</a></span><span class="p">23</span></li><li><span class="n">19</span><span class="t"><a href="#testing">Testing guide</a></span><span class="p">24</span></li><li><span class="n">20</span><span class="t"><a href="#limits">Known limitations</a></span><span class="p">24</span></li></ol>
+
+<!-- 1 -->
+<section class="chapter" id="arch" data-toc="Architecture overview" data-sub="context diagram, stack, design rules">
+<h2><span class="num">1</span>Architecture overview</h2>
+<p>Recaster is a single per-user Windows tray process written in Python 3.10 with a Qt 6 (PySide6) UI. A 25&nbsp;ms timer
+watches the Shift key; when it is held over File Explorer or the Desktop, a background thread asks Explorer through
+UI Automation and Shell COM which file is under the pointer, and the main thread shows a frameless popup listing the
+targets the conversion engine allows for that extension. Conversions run in bounded thread pools and call FFmpeg,
+Pillow, pypdfium2, Microsoft Office (COM) or Pandoc. An optional classic context-menu entry starts short-lived client
+processes that forward jobs to the running instance over a per-user named pipe.</p>
+<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="d0-t d0-d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="d0-t">Level-0 context data flow diagram of Recaster</title>
+  <desc id="d0-d">Recaster is a single process on the user's PC. It exchanges data with the user, Windows Explorer, the local disk, the Windows registry (current user only), and local helper programs: FFmpeg, Microsoft Office and optionally Pandoc. There is no connection to the internet.</desc>
+  <defs>
+    <marker id="d0-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <style>
+      .dfd0contex-ent{fill:#f1f2f4;stroke:#1c1c20;stroke-width:2}
+      .dfd0contex-ents{fill:#c9cbd3}
+      .dfd0contex-proc{fill:#3a3a44;stroke:#1c1c20;stroke-width:2}
+      .dfd0contex-flow{fill:none;stroke:#475569;stroke-width:1.8}
+      .dfd0contex-t{font-size:16px;font-weight:700;fill:#1c1c28}
+      .dfd0contex-s{font-size:13px;fill:#334155}
+      .dfd0contex-l{font-size:13px;fill:#0f172a}
+      .dfd0contex-lb{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+      .dfd0contex-pt{font-size:22px;font-weight:700;fill:#ffffff}
+      .dfd0contex-ps{font-size:13px;fill:#e5e7eb}
+      .dfd0contex-no{fill:#fff1f2;stroke:#e11d48;stroke-width:2;stroke-dasharray:6 4}
+      .dfd0contex-not{font-size:14px;font-weight:700;fill:#9f1239}
+    </style>
+  </defs>
+  <rect width="960" height="600" fill="#ffffff"/>
+
+  <!-- central process -->
+  <circle cx="480" cy="300" r="112" class="dfd0contex-proc"/>
+  <text x="480" y="270" text-anchor="middle" class="dfd0contex-ps">Process 0</text>
+  <text x="480" y="302" text-anchor="middle" class="dfd0contex-pt">Recaster</text>
+  <text x="480" y="326" text-anchor="middle" class="dfd0contex-ps">tray app, one per user</text>
+  <text x="480" y="345" text-anchor="middle" class="dfd0contex-ps">runs fully offline</text>
+
+  <!-- entities (shadowed rectangles = external entities) -->
+  <g>
+    <rect x="46" y="54" width="200" height="74" class="dfd0contex-ents" rx="4"/><rect x="40" y="48" width="200" height="74" class="dfd0contex-ent" rx="4"/>
+    <text x="140" y="80" text-anchor="middle" class="dfd0contex-t">User</text><text x="140" y="102" text-anchor="middle" class="dfd0contex-s">keyboard, mouse, eyes</text>
+  </g>
+  <g>
+    <rect x="726" y="54" width="200" height="74" class="dfd0contex-ents" rx="4"/><rect x="720" y="48" width="200" height="74" class="dfd0contex-ent" rx="4"/>
+    <text x="820" y="80" text-anchor="middle" class="dfd0contex-t">Windows Explorer</text><text x="820" y="102" text-anchor="middle" class="dfd0contex-s">and the Desktop</text>
+  </g>
+  <g>
+    <rect x="46" y="264" width="200" height="74" class="dfd0contex-ents" rx="4"/><rect x="40" y="258" width="200" height="74" class="dfd0contex-ent" rx="4"/>
+    <text x="140" y="290" text-anchor="middle" class="dfd0contex-t">Local disk</text><text x="140" y="312" text-anchor="middle" class="dfd0contex-s">your files, local drives only</text>
+  </g>
+  <g>
+    <rect x="726" y="264" width="200" height="74" class="dfd0contex-ents" rx="4"/><rect x="720" y="258" width="200" height="74" class="dfd0contex-ent" rx="4"/>
+    <text x="820" y="290" text-anchor="middle" class="dfd0contex-t">Windows registry</text><text x="820" y="312" text-anchor="middle" class="dfd0contex-s">HKEY_CURRENT_USER only</text>
+  </g>
+  <g>
+    <rect x="46" y="478" width="200" height="74" class="dfd0contex-ents" rx="4"/><rect x="40" y="472" width="200" height="74" class="dfd0contex-ent" rx="4"/>
+    <text x="140" y="504" text-anchor="middle" class="dfd0contex-t">FFmpeg / ffprobe</text><text x="140" y="526" text-anchor="middle" class="dfd0contex-s">bundled helper programs</text>
+  </g>
+  <g>
+    <rect x="386" y="508" width="200" height="74" class="dfd0contex-ents" rx="4"/><rect x="380" y="502" width="200" height="74" class="dfd0contex-ent" rx="4"/>
+    <text x="480" y="534" text-anchor="middle" class="dfd0contex-t">Microsoft Office</text><text x="480" y="556" text-anchor="middle" class="dfd0contex-s">if installed (COM)</text>
+  </g>
+  <g>
+    <rect x="726" y="478" width="200" height="74" class="dfd0contex-ents" rx="4"/><rect x="720" y="472" width="200" height="74" class="dfd0contex-ent" rx="4"/>
+    <text x="820" y="504" text-anchor="middle" class="dfd0contex-t">Pandoc</text><text x="820" y="526" text-anchor="middle" class="dfd0contex-s">optional, if installed</text>
+  </g>
+
+  <!-- flows: user -->
+  <path d="M190,122 C230,190 330,215 392,232" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <path d="M370,250 C300,225 200,190 120,128" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <rect x="236" y="148" width="176" height="22" rx="4" class="dfd0contex-lb"/><text x="324" y="164" text-anchor="middle" class="dfd0contex-l">Shift, cursor, clicks, times</text>
+  <rect x="92" y="190" width="168" height="22" rx="4" class="dfd0contex-lb"/><text x="176" y="206" text-anchor="middle" class="dfd0contex-l">popup, progress, toasts</text>
+
+  <!-- explorer -->
+  <path d="M770,122 C730,190 630,215 568,232" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <path d="M590,252 C660,228 780,190 845,128" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <rect x="524" y="140" width="214" height="40" rx="4" class="dfd0contex-lb"/><text x="631" y="156" text-anchor="middle" class="dfd0contex-l">item name, folder, selection,</text><text x="631" y="173" text-anchor="middle" class="dfd0contex-l">right-click job (command line)</text>
+  <rect x="740" y="190" width="130" height="22" rx="4" class="dfd0contex-lb"/><text x="805" y="206" text-anchor="middle" class="dfd0contex-l">"show in folder"</text>
+
+  <!-- disk -->
+  <path d="M240,284 L364,284" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <path d="M368,316 L244,316" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <rect x="246" y="258" width="112" height="22" rx="4" class="dfd0contex-lb"/><text x="302" y="274" text-anchor="middle" class="dfd0contex-l">source file</text>
+  <rect x="246" y="320" width="112" height="22" rx="4" class="dfd0contex-lb"/><text x="302" y="336" text-anchor="middle" class="dfd0contex-l">new file</text>
+
+  <!-- registry -->
+  <path d="M594,290 L716,290" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <rect x="600" y="296" width="114" height="22" rx="4" class="dfd0contex-lb"/><text x="657" y="312" text-anchor="middle" class="dfd0contex-l">Run value, verbs</text>
+
+  <!-- ffmpeg -->
+  <path d="M396,376 C330,430 280,470 246,486" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <path d="M240,520 C300,500 360,450 410,392" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <rect x="246" y="410" width="130" height="22" rx="4" class="dfd0contex-lb"/><text x="311" y="426" text-anchor="middle" class="dfd0contex-l">argument list</text>
+  <rect x="300" y="452" width="116" height="22" rx="4" class="dfd0contex-lb"/><text x="358" y="468" text-anchor="middle" class="dfd0contex-l">progress, exit</text>
+
+  <!-- office -->
+  <path d="M468,412 L468,498" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <path d="M492,498 L492,414" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <rect x="500" y="440" width="128" height="22" rx="4" class="dfd0contex-lb"/><text x="564" y="456" text-anchor="middle" class="dfd0contex-l">open / save as</text>
+
+  <!-- pandoc -->
+  <path d="M566,376 C630,430 680,470 718,486" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <path d="M722,520 C660,500 600,450 552,392" class="dfd0contex-flow" marker-end="url(#d0-a)"/>
+  <rect x="644" y="410" width="132" height="22" rx="4" class="dfd0contex-lb"/><text x="710" y="426" text-anchor="middle" class="dfd0contex-l">--sandbox args</text>
+
+  <!-- no internet -->
+  <rect x="384" y="22" width="192" height="58" rx="29" class="dfd0contex-no"/>
+  <text x="480" y="47" text-anchor="middle" class="dfd0contex-not">Internet</text>
+  <text x="480" y="67" text-anchor="middle" font-size="12" fill="#9f1239">no connection, no telemetry</text>
+  <line x1="480" y1="82" x2="480" y2="178" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 4"/>
+  <line x1="468" y1="122" x2="492" y2="146" stroke="#e11d48" stroke-width="3"/><line x1="492" y1="122" x2="468" y2="146" stroke="#e11d48" stroke-width="3"/>
+</svg><figcaption><b>Figure 1 · Level-0 context DFD.</b> One process, local entities only; no network flow exists.</figcaption></figure>
+<div class="grid3">
+  <div class="card tint"><h3 class="h4">Design rules</h3><ul><li>Offline, no telemetry</li><li>Originals are read-only; outputs are new files</li><li>Everything untrusted is validated twice</li></ul></div>
+  <div class="card tint"><h3 class="h4">Hot path stays tiny</h3><ul><li>Poll = two <code>GetAsyncKeyState</code></li><li>Popup widgets pooled, never rebuilt</li><li>Heavy libs imported lazily</li></ul></div>
+  <div class="card tint"><h3 class="h4">Least privilege</h3><ul><li>Normal user, HKCU only</li><li>Arg-list subprocesses, never a shell</li><li>Private Office instance, macros off</li></ul></div>
+</div>
+</section>
+
+<!-- 2 -->
+<section class="chapter" id="modules" data-toc="Module map" data-sub="what lives where">
+<h2><span class="num">2</span>Module map</h2>
+<table>
+<thead><tr><th>Module</th><th>Lines</th><th>Responsibility</th><th>Key objects</th></tr></thead>
+<tbody>
+<tr><td class="k"><code>app.py</code></td><td>159</td><td>Entry point, single-instance mutex, CLI (<code>--convert</code>, <code>--trim</code>, <code>--welcome</code>, <code>--quit</code>, <code>--cleanup</code>), strict message validation</td><td><code>main</code>, <code>valid_msg</code>, <code>client</code></td></tr>
+<tr><td class="k"><code>tray.py</code></td><td>563</td><td>Qt application: tray menu, 25 ms poll, hover handling, job start/progress/done, trim, IPC dispatch, help/welcome</td><td><code>App</code>, <code>Bridge</code> (signals)</td></tr>
+<tr><td class="k"><code>locate.py</code></td><td>318</td><td>"Which file is under (x, y)": UIA hit test, folder path per Explorer window, selection</td><td><code>Locator</code>, <code>LookupWorker</code></td></tr>
+<tr><td class="k"><code>engine.py</code></td><td>1119</td><td>Format tables, allow-list, input validation, output reservation, all conversions, cancellation</td><td><code>targets_for</code>, <code>convert</code>, <code>CancelToken</code></td></tr>
+<tr><td class="k"><code>jobs.py</code></td><td>170</td><td>Batches, bounded pools (light/media/office), progress throttling, cancel</td><td><code>JobManager</code>, <code>Batch</code></td></tr>
+<tr><td class="k"><code>hotkeys.py</code></td><td>49</td><td>Shift+1..9 quick picks: <code>RegisterHotKey</code> only while the pick list is showing, released in every other state</td><td><code>PickKeys</code></td></tr>
+<tr><td class="k"><code>ipc.py</code></td><td>187</td><td>Per-user named pipe server/client with DACL, size cap and timeouts</td><td><code>Server</code>, <code>send</code></td></tr>
+<tr><td class="k"><code>ui.py</code></td><td>809</td><td>Popup, trim panel, settings dialog (+ the settings text table), icons, thumbnails</td><td><code>Popup</code>, <code>TrimPanel</code>, <code>SettingsDialog</code>, <code>SETTINGS_TEXT</code></td></tr>
+<tr><td class="k"><code>welcome.py</code></td><td>372</td><td>First-run / help window (imported only when shown)</td><td><code>Welcome</code>, <code>Switch</code></td></tr>
+<tr><td class="k"><code>shellmenu.py</code></td><td>132</td><td>HKCU "Convert to…" cascading verbs: install / uninstall / up-to-date check</td><td><code>install</code>, <code>uninstall</code></td></tr>
+<tr><td class="k"><code>prefs.py</code></td><td>77</td><td>Settings + smart chip order, sanitised on load, atomic writes</td><td><code>Prefs</code>, <code>DEFAULTS</code>, <code>LIMITS</code></td></tr>
+<tr><td class="k"><code>common.py</code></td><td>262</td><td>Paths, logging, safe exe lookup, command lines, autostart, state, docs/links, JSON I/O</td><td><code>find_exe</code>, <code>command_line</code>, <code>repair_autostart</code></td></tr>
+<tr><td class="k"><code>tools/</code></td><td></td><td>Docs build (tables generated from code), mock-up drawing, release packaging</td><td><code>build_docs.py</code>, <code>release.py</code></td></tr>
+</tbody></table>
+<h3>Import discipline</h3>
+<p><code>common.py</code> and <code>app.py</code> import only the standard library, so a right-click client process starts quickly.
+<code>engine.py</code> imports Pillow, pillow-heif, pypdfium2 and win32com lazily inside the functions that need them.
+<code>welcome.py</code> is imported on first display. No module imports a networking library (verified by grep for
+<code>socket</code>, <code>urllib</code>, <code>http</code>, <code>requests</code>, <code>ssl</code>, <code>QtNetwork</code>); the only outward
+actions are <code>webbrowser.open</code> for fixed <code>https://</code> project links and <code>os.startfile</code> for the bundled guides.</p>
+</section>
+
+<!-- 3 -->
+<section class="chapter wide" id="threads" data-toc="Processes, threads and the Level-1 DFD">
+<h2><span class="num">3</span>Processes, threads and the Level-1 DFD</h2>
+<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 760" width="1120" height="760" role="img" aria-labelledby="d1-t d1-d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="d1-t">Level-1 data flow diagram of Recaster</title>
+  <desc id="d1-d">Eight processes inside Recaster, the data stores they read and write, and the external entities they talk to.</desc>
+  <defs>
+    <marker id="d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <style>
+      .dfd1proces-ent{fill:#f1f2f4;stroke:#1c1c20;stroke-width:2}
+      .dfd1proces-ents{fill:#c9cbd3}
+      .dfd1proces-p{fill:#ffffff;stroke:#3a3a44;stroke-width:2}
+      .dfd1proces-pid{fill:#3a3a44}
+      .dfd1proces-pidt{font-size:13px;font-weight:700;fill:#ffffff}
+      .dfd1proces-pt{font-size:15px;font-weight:700;fill:#1c1c28}
+      .dfd1proces-pm{font-size:12px;fill:#475569;font-family:Consolas, monospace}
+      .dfd1proces-st{fill:#fffbeb;stroke:#d97706;stroke-width:2}
+      .dfd1proces-sid{fill:#fde68a;stroke:#d97706;stroke-width:2}
+      .dfd1proces-sidt{font-size:13px;font-weight:700;fill:#78350f}
+      .dfd1proces-stt{font-size:14px;fill:#451a03}
+      .dfd1proces-flow{fill:none;stroke:#475569;stroke-width:1.7}
+      .dfd1proces-l{font-size:12.5px;fill:#0f172a}
+      .dfd1proces-lb{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+      .dfd1proces-t{font-size:15px;font-weight:700;fill:#1c1c28}
+      .dfd1proces-s{font-size:12px;fill:#334155}
+      .dfd1proces-dup{stroke:#1c1c20;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1120" height="760" fill="#ffffff"/>
+
+  <!-- ===== external entities ===== -->
+  <rect x="26" y="36" width="150" height="64" rx="4" class="dfd1proces-ents"/><rect x="20" y="30" width="150" height="64" rx="4" class="dfd1proces-ent"/>
+  <text x="95" y="60" text-anchor="middle" class="dfd1proces-t">User</text><text x="95" y="80" text-anchor="middle" class="dfd1proces-s">keyboard / mouse</text>
+
+  <rect x="26" y="261" width="150" height="74" rx="4" class="dfd1proces-ents"/><rect x="20" y="255" width="150" height="74" rx="4" class="dfd1proces-ent"/>
+  <text x="95" y="285" text-anchor="middle" class="dfd1proces-t">Explorer</text><text x="95" y="305" text-anchor="middle" class="dfd1proces-s">and Desktop</text><text x="95" y="320" text-anchor="middle" class="dfd1proces-s">(UIA + Shell COM)</text>
+
+  <rect x="976" y="261" width="130" height="74" rx="4" class="dfd1proces-ents"/><rect x="970" y="255" width="130" height="74" rx="4" class="dfd1proces-ent"/>
+  <text x="1035" y="282" text-anchor="middle" class="dfd1proces-t">Helper tools</text><text x="1035" y="302" text-anchor="middle" class="dfd1proces-s">FFmpeg · Office</text><text x="1035" y="318" text-anchor="middle" class="dfd1proces-s">Pandoc (optional)</text>
+
+  <rect x="26" y="676" width="150" height="64" rx="4" class="dfd1proces-ents"/><rect x="20" y="670" width="150" height="64" rx="4" class="dfd1proces-ent"/>
+  <line x1="20" y1="684" x2="34" y2="670" class="dfd1proces-dup"/>
+  <text x="95" y="700" text-anchor="middle" class="dfd1proces-t">User</text><text x="95" y="720" text-anchor="middle" class="dfd1proces-s">tray menu, Settings</text>
+
+  <!-- ===== processes (Gane-Sarson rounded rectangles) ===== -->
+  <g><rect x="270" y="20" width="200" height="90" rx="12" class="dfd1proces-p"/><path d="M270,44 V32 a12,12 0 0 1 12,-12 H458 a12,12 0 0 1 12,12 V44 Z" class="dfd1proces-pid"/>
+    <text x="282" y="37" class="dfd1proces-pidt">1.0</text><text x="370" y="70" text-anchor="middle" class="dfd1proces-pt">Poll Shift + cursor</text><text x="370" y="92" text-anchor="middle" class="dfd1proces-pm">tray.poll · 25 ms</text></g>
+  <g><rect x="560" y="20" width="220" height="90" rx="12" class="dfd1proces-p"/><path d="M560,44 V32 a12,12 0 0 1 12,-12 H768 a12,12 0 0 1 12,12 V44 Z" class="dfd1proces-pid"/>
+    <text x="572" y="37" class="dfd1proces-pidt">2.0</text><text x="670" y="70" text-anchor="middle" class="dfd1proces-pt">Find file under cursor</text><text x="670" y="92" text-anchor="middle" class="dfd1proces-pm">locate.py · worker thread</text></g>
+  <g><rect x="270" y="245" width="200" height="96" rx="12" class="dfd1proces-p"/><path d="M270,269 V257 a12,12 0 0 1 12,-12 H458 a12,12 0 0 1 12,12 V269 Z" class="dfd1proces-pid"/>
+    <text x="282" y="262" class="dfd1proces-pidt">3.0</text><text x="370" y="296" text-anchor="middle" class="dfd1proces-pt">Show popup,</text><text x="370" y="314" text-anchor="middle" class="dfd1proces-pt">take the choice</text><text x="370" y="333" text-anchor="middle" class="dfd1proces-pm">tray.on_hover · ui.Popup</text></g>
+  <g><rect x="560" y="245" width="170" height="96" rx="12" class="dfd1proces-p"/><path d="M560,269 V257 a12,12 0 0 1 12,-12 H718 a12,12 0 0 1 12,12 V269 Z" class="dfd1proces-pid"/>
+    <text x="572" y="262" class="dfd1proces-pidt">4.0</text><text x="645" y="300" text-anchor="middle" class="dfd1proces-pt">Queue + run jobs</text><text x="645" y="322" text-anchor="middle" class="dfd1proces-pm">jobs.JobManager</text></g>
+  <g><rect x="790" y="245" width="140" height="96" rx="12" class="dfd1proces-p"/><path d="M790,269 V257 a12,12 0 0 1 12,-12 H918 a12,12 0 0 1 12,12 V269 Z" class="dfd1proces-pid"/>
+    <text x="802" y="262" class="dfd1proces-pidt">5.0</text><text x="860" y="300" text-anchor="middle" class="dfd1proces-pt">Convert</text><text x="860" y="322" text-anchor="middle" class="dfd1proces-pm">engine.convert</text></g>
+  <g><rect x="20" y="490" width="170" height="96" rx="12" class="dfd1proces-p"/><path d="M20,514 V502 a12,12 0 0 1 12,-12 H178 a12,12 0 0 1 12,12 V514 Z" class="dfd1proces-pid"/>
+    <text x="32" y="507" class="dfd1proces-pidt">6.0</text><text x="105" y="541" text-anchor="middle" class="dfd1proces-pt">Receive right-</text><text x="105" y="559" text-anchor="middle" class="dfd1proces-pt">click jobs</text><text x="105" y="578" text-anchor="middle" class="dfd1proces-pm">ipc.Server · valid_msg</text></g>
+  <g><rect x="440" y="560" width="200" height="96" rx="12" class="dfd1proces-p"/><path d="M440,584 V572 a12,12 0 0 1 12,-12 H628 a12,12 0 0 1 12,12 V584 Z" class="dfd1proces-pid"/>
+    <text x="452" y="577" class="dfd1proces-pidt">7.0</text><text x="540" y="613" text-anchor="middle" class="dfd1proces-pt">Settings, Welcome</text><text x="540" y="631" text-anchor="middle" class="dfd1proces-pt">and help</text><text x="540" y="649" text-anchor="middle" class="dfd1proces-pm">prefs · ui · welcome</text></g>
+  <g><rect x="760" y="560" width="200" height="96" rx="12" class="dfd1proces-p"/><path d="M760,584 V572 a12,12 0 0 1 12,-12 H948 a12,12 0 0 1 12,12 V584 Z" class="dfd1proces-pid"/>
+    <text x="772" y="577" class="dfd1proces-pidt">8.0</text><text x="860" y="613" text-anchor="middle" class="dfd1proces-pt">Startup + right-</text><text x="860" y="631" text-anchor="middle" class="dfd1proces-pt">click integration</text><text x="860" y="649" text-anchor="middle" class="dfd1proces-pm">common · shellmenu</text></g>
+
+  <!-- ===== data stores (open-ended rectangles) ===== -->
+  <g><path d="M840,40 H1100 M840,84 H1100 M840,40 V84" class="dfd1proces-st"/><rect x="840" y="40" width="260" height="44" class="dfd1proces-st" stroke="none"/><path d="M840,40 H1100 M840,84 H1100" fill="none" stroke="#d97706" stroke-width="2"/><rect x="840" y="40" width="44" height="44" class="dfd1proces-sid"/><text x="862" y="67" text-anchor="middle" class="dfd1proces-sidt">D6</text><text x="894" y="67" class="dfd1proces-stt">Folder cache (RAM, 16 windows)</text></g>
+  <g><rect x="270" y="410" width="230" height="44" class="dfd1proces-st" stroke="none"/><path d="M270,410 H500 M270,454 H500" fill="none" stroke="#d97706" stroke-width="2"/><rect x="270" y="410" width="44" height="44" class="dfd1proces-sid"/><text x="292" y="437" text-anchor="middle" class="dfd1proces-sidt">D1</text><text x="324" y="437" class="dfd1proces-stt">prefs.json (pick counts)</text></g>
+  <g><rect x="605" y="410" width="160" height="44" class="dfd1proces-st" stroke="none"/><path d="M605,410 H765 M605,454 H765" fill="none" stroke="#d97706" stroke-width="2"/><rect x="605" y="410" width="44" height="44" class="dfd1proces-sid"/><text x="627" y="437" text-anchor="middle" class="dfd1proces-sidt">D4</text><text x="659" y="437" class="dfd1proces-stt">hc.log (errors)</text></g>
+  <g><rect x="790" y="410" width="310" height="44" class="dfd1proces-st" stroke="none"/><path d="M790,410 H1100 M790,454 H1100" fill="none" stroke="#d97706" stroke-width="2"/><rect x="790" y="410" width="44" height="44" class="dfd1proces-sid"/><text x="812" y="437" text-anchor="middle" class="dfd1proces-sidt">D7</text><text x="844" y="437" class="dfd1proces-stt">Your files (source + new output)</text></g>
+  <g><rect x="270" y="700" width="210" height="44" class="dfd1proces-st" stroke="none"/><path d="M270,700 H480 M270,744 H480" fill="none" stroke="#d97706" stroke-width="2"/><rect x="270" y="700" width="44" height="44" class="dfd1proces-sid"/><text x="292" y="727" text-anchor="middle" class="dfd1proces-sidt">D2</text><text x="324" y="727" class="dfd1proces-stt">settings.json</text></g>
+  <g><rect x="500" y="700" width="210" height="44" class="dfd1proces-st" stroke="none"/><path d="M500,700 H710 M500,744 H710" fill="none" stroke="#d97706" stroke-width="2"/><rect x="500" y="700" width="44" height="44" class="dfd1proces-sid"/><text x="522" y="727" text-anchor="middle" class="dfd1proces-sidt">D3</text><text x="554" y="727" class="dfd1proces-stt">state.json (welcomed)</text></g>
+  <g><rect x="760" y="700" width="340" height="44" class="dfd1proces-st" stroke="none"/><path d="M760,700 H1100 M760,744 H1100" fill="none" stroke="#d97706" stroke-width="2"/><rect x="760" y="700" width="44" height="44" class="dfd1proces-sid"/><text x="782" y="727" text-anchor="middle" class="dfd1proces-sidt">D5</text><text x="814" y="727" class="dfd1proces-stt">HKCU registry: Run value, verbs</text></g>
+
+  <!-- ===== flows ===== -->
+  <!-- User -> 1.0 -->
+  <path d="M170,62 H266" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="176" y="34" width="86" height="20" rx="4" class="dfd1proces-lb"/><text x="219" y="49" text-anchor="middle" class="dfd1proces-l">Shift / Esc</text>
+  <!-- 1.0 -> 2.0 -->
+  <path d="M470,65 H556" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="474" y="72" width="80" height="36" rx="4" class="dfd1proces-lb"/><text x="514" y="87" text-anchor="middle" class="dfd1proces-l">x, y</text><text x="514" y="102" text-anchor="middle" class="dfd1proces-l">(latest wins)</text>
+  <!-- 2.0 <-> D6 -->
+  <path d="M780,58 H836" class="dfd1proces-flow" marker-end="url(#d1-a)" marker-start="url(#d1-a)"/>
+  <!-- Explorer -> 2.0 -->
+  <path d="M120,255 C160,170 480,160 610,114" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="330" y="158" width="240" height="22" rx="4" class="dfd1proces-lb"/><text x="450" y="174" text-anchor="middle" class="dfd1proces-l">item name + rect, folder path, selection</text>
+  <!-- 2.0 -> 3.0 -->
+  <path d="M640,110 C620,190 480,200 420,241" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="612" y="140" width="150" height="22" rx="4" class="dfd1proces-lb"/><text x="687" y="156" text-anchor="middle" class="dfd1proces-l">file path (+ selection)</text>
+  <!-- 3.0 <-> User (popup) -->
+  <path d="M300,241 C280,180 200,140 140,98" class="dfd1proces-flow" marker-end="url(#d1-a)" marker-start="url(#d1-a)"/>
+  <rect x="150" y="116" width="150" height="36" rx="4" class="dfd1proces-lb"/><text x="225" y="131" text-anchor="middle" class="dfd1proces-l">popup, progress ↑</text><text x="225" y="146" text-anchor="middle" class="dfd1proces-l">chosen format ↓</text>
+  <!-- 3.0 -> 4.0 -->
+  <path d="M470,285 H556" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="478" y="258" width="70" height="20" rx="4" class="dfd1proces-lb"/><text x="513" y="273" text-anchor="middle" class="dfd1proces-l">batch</text>
+  <!-- 4.0 -> 3.0 progress -->
+  <path d="M556,318 H474" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="476" y="322" width="80" height="20" rx="4" class="dfd1proces-lb"/><text x="516" y="337" text-anchor="middle" class="dfd1proces-l">progress</text>
+  <!-- 4.0 <-> 5.0 -->
+  <path d="M730,285 H786" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <path d="M786,318 H734" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="734" y="258" width="50" height="20" rx="4" class="dfd1proces-lb"/><text x="759" y="273" text-anchor="middle" class="dfd1proces-l">job</text>
+  <rect x="733" y="322" width="54" height="20" rx="4" class="dfd1proces-lb"/><text x="760" y="337" text-anchor="middle" class="dfd1proces-l">result</text>
+  <!-- 5.0 <-> tools -->
+  <path d="M930,285 H966" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <path d="M966,318 H934" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <!-- 5.0 <-> D7 -->
+  <path d="M842,406 V345" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <path d="M880,345 V406" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="884" y="364" width="150" height="20" rx="4" class="dfd1proces-lb"/><text x="959" y="379" text-anchor="middle" class="dfd1proces-l">new file (create-new)</text>
+  <rect x="742" y="364" width="96" height="20" rx="4" class="dfd1proces-lb"/><text x="790" y="379" text-anchor="middle" class="dfd1proces-l">source bytes</text>
+  <!-- 3.0 <-> D1 -->
+  <path d="M340,345 V406" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <path d="M400,406 V345" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="404" y="366" width="100" height="20" rx="4" class="dfd1proces-lb"/><text x="454" y="381" text-anchor="middle" class="dfd1proces-l">chip order</text>
+  <rect x="270" y="366" width="66" height="20" rx="4" class="dfd1proces-lb"/><text x="303" y="381" text-anchor="middle" class="dfd1proces-l">pick +1</text>
+  <!-- 4.0 -> D4 -->
+  <path d="M680,345 V406" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="632" y="366" width="96" height="20" rx="4" class="dfd1proces-lb"/><text x="680" y="381" text-anchor="middle" class="dfd1proces-l">errors only</text>
+  <!-- Explorer -> 6.0 -->
+  <path d="M95,333 V486" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="100" y="392" width="160" height="36" rx="4" class="dfd1proces-lb"/><text x="180" y="407" text-anchor="middle" class="dfd1proces-l">--convert "%1" png</text><text x="180" y="422" text-anchor="middle" class="dfd1proces-l">(one process per file)</text>
+  <!-- 6.0 -> 4.0 -->
+  <path d="M190,530 H580 V349" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="215" y="520" width="170" height="20" rx="4" class="dfd1proces-lb"/><text x="300" y="535" text-anchor="middle" class="dfd1proces-l">validated, grouped batch</text>
+  <!-- User(dup) -> 7.0 -->
+  <path d="M170,700 C300,690 360,640 436,620" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="190" y="634" width="128" height="20" rx="4" class="dfd1proces-lb"/><text x="254" y="649" text-anchor="middle" class="dfd1proces-l">choices, toggles</text>
+  <!-- 7.0 <-> D2 / D3 -->
+  <path d="M480,660 L410,696" class="dfd1proces-flow" marker-end="url(#d1-a)" marker-start="url(#d1-a)"/>
+  <path d="M580,660 L600,696" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <!-- 7.0 -> 8.0 -->
+  <path d="M640,608 H756" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="650" y="582" width="96" height="20" rx="4" class="dfd1proces-lb"/><text x="698" y="597" text-anchor="middle" class="dfd1proces-l">on / off</text>
+  <!-- 8.0 -> D5 -->
+  <path d="M860,660 V696" class="dfd1proces-flow" marker-end="url(#d1-a)"/>
+  <rect x="868" y="667" width="148" height="20" rx="4" class="dfd1proces-lb"/><text x="942" y="682" text-anchor="middle" class="dfd1proces-l">quoted commands</text>
+  <!-- D7 note to 3.0? keep clear -->
+</svg><figcaption><b>Figure 2 · Level-1 DFD.</b> Processes 1.0–8.0, data stores D1–D7. Gane–Sarson notation: rounded boxes are processes, open boxes data stores, shadowed boxes external entities.</figcaption></figure>
+</section>
+<section class="chapter" id="threads2" data-toc="Thread model">
+<h2><span class="num">4</span>Thread model</h2>
+<table>
+<thead><tr><th>Thread / process</th><th>Created by</th><th>Lifetime</th><th>Does</th></tr></thead>
+<tbody>
+<tr><td class="k">Qt main thread</td><td><code>App.__init__</code></td><td>process</td><td>poll timer, all widgets, job bookkeeping via queued signals</td></tr>
+<tr><td class="k"><code>lookup</code></td><td><code>LookupWorker</code></td><td>process</td><td>owns the COM apartment with the UIA objects; latest request wins</td></tr>
+<tr><td class="k"><code>ipc</code></td><td><code>ipc.Server</code></td><td>process</td><td>overlapped pipe accept/read, one client at a time</td></tr>
+<tr><td class="k"><code>thumbs</code></td><td><code>Thumbs.request</code></td><td>lazy, then process</td><td>Pillow thumbnails, newest request wins, LRU 32</td></tr>
+<tr><td class="k"><code>warm</code></td><td><code>App.__init__</code></td><td>seconds</td><td>NVENC probe, autostart repair, right-click verb refresh</td></tr>
+<tr><td class="k"><code>job-light-*</code></td><td><code>JobManager</code></td><td>lazy, reused</td><td>pictures / PDF / Pandoc, up to min(4, cores)</td></tr>
+<tr><td class="k"><code>job-media-*</code></td><td><code>JobManager</code></td><td>lazy, reused</td><td>FFmpeg jobs, 1–2 workers</td></tr>
+<tr><td class="k"><code>job-office-0</code></td><td><code>JobManager</code></td><td>lazy, reused</td><td>one private Office instance at a time; 180 s watchdog timer per job</td></tr>
+<tr><td class="k">ffmpeg / ffprobe / pandoc</td><td><code>engine._run</code>, <code>probe</code></td><td>per job</td><td>child processes, no window, killed on cancel / timeout</td></tr>
+<tr><td class="k">WINWORD / EXCEL / POWERPNT</td><td><code>DispatchEx</code></td><td>per job</td><td>out-of-process COM servers; only our PID is ever killed</td></tr>
+<tr><td class="k">client processes</td><td>Explorer (right-click)</td><td>milliseconds</td><td>validate, forward over the pipe, exit</td></tr>
+</tbody></table>
+<p>Worker callbacks never touch widgets: <code>JobManager</code> calls <code>Bridge.progress.emit</code>/<code>done.emit</code>, which Qt delivers on the main thread (queued connection). Progress is throttled to one emit per 100 ms per batch.</p>
+</section>
+
+<!-- 5 -->
+<section class="chapter wide" id="hover" data-toc="Hover pipeline" data-sub="Shift poll → UIA lookup → path → popup">
+<h2><span class="num">5</span>Hover pipeline</h2>
+<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 720" width="1100" height="720" role="img" aria-labelledby="sh-t sh-d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="sh-t">Hover to popup sequence</title>
+  <desc id="sh-d">The 25 ms poll on the Qt main thread notices Shift, hands the cursor position to the lookup worker thread, which asks Explorer through UI Automation and Shell COM which file is under the cursor; the result is marshalled back to the main thread, which shows the pooled popup.</desc>
+  <defs>
+    <marker id="sh-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+    <marker id="sh-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#334155" stroke-width="1.6"/></marker>
+    <style>
+      .seqhover-hd{fill:#3a3a44;stroke:#1c1c20;stroke-width:1.5}
+      .seqhover-hde{fill:#f1f2f4;stroke:#1c1c20;stroke-width:2}
+      .seqhover-ht{font-size:15px;font-weight:700;fill:#ffffff}
+      .seqhover-hte{font-size:15px;font-weight:700;fill:#1c1c28}
+      .seqhover-hs{font-size:12px;fill:#e5e7eb}
+      .seqhover-hse{font-size:12px;fill:#334155}
+      .seqhover-life{stroke:#94a3b8;stroke-width:1.5;stroke-dasharray:6 5}
+      .seqhover-act{fill:#c9cbd3;stroke:#3a3a44;stroke-width:1.2}
+      .seqhover-m{stroke:#334155;stroke-width:1.6;fill:none}
+      .seqhover-r{stroke:#334155;stroke-width:1.4;fill:none;stroke-dasharray:6 4}
+      .seqhover-l{font-size:13px;fill:#0f172a}
+      .seqhover-c{font-size:12px;fill:#475569;font-family:Consolas, monospace}
+      .seqhover-n{fill:#ecfdf5;stroke:#10b981;stroke-width:1.3}
+      .seqhover-nt{font-size:12.5px;fill:#065f46;font-weight:600}
+      .seqhover-w{fill:#fff7ed;stroke:#f97316;stroke-width:1.3}
+      .seqhover-wt{font-size:12.5px;fill:#9a3412;font-weight:600}
+    </style>
+  </defs>
+  <rect width="1100" height="720" fill="#ffffff"/>
+
+  <!-- headers -->
+  <rect x="20" y="16" width="150" height="56" rx="8" class="seqhover-hde"/><text x="95" y="42" text-anchor="middle" class="seqhover-hte">User</text><text x="95" y="60" text-anchor="middle" class="seqhover-hse">Shift + mouse</text>
+  <rect x="230" y="16" width="190" height="56" rx="8" class="seqhover-hd"/><text x="325" y="42" text-anchor="middle" class="seqhover-ht">Qt main thread</text><text x="325" y="60" text-anchor="middle" class="seqhover-hs">tray.App (1.0 + 3.0)</text>
+  <rect x="490" y="16" width="190" height="56" rx="8" class="seqhover-hd"/><text x="585" y="42" text-anchor="middle" class="seqhover-ht">Lookup worker</text><text x="585" y="60" text-anchor="middle" class="seqhover-hs">locate.LookupWorker (2.0)</text>
+  <rect x="750" y="16" width="170" height="56" rx="8" class="seqhover-hde"/><text x="835" y="42" text-anchor="middle" class="seqhover-hte">Explorer</text><text x="835" y="60" text-anchor="middle" class="seqhover-hse">UIA + Shell COM</text>
+  <rect x="960" y="16" width="120" height="56" rx="8" class="seqhover-hd"/><text x="1020" y="42" text-anchor="middle" class="seqhover-ht">Popup</text><text x="1020" y="60" text-anchor="middle" class="seqhover-hs">ui.Popup</text>
+
+  <!-- lifelines -->
+  <line x1="95" y1="72" x2="95" y2="700" class="seqhover-life"/>
+  <line x1="325" y1="72" x2="325" y2="700" class="seqhover-life"/>
+  <line x1="585" y1="72" x2="585" y2="700" class="seqhover-life"/>
+  <line x1="835" y1="72" x2="835" y2="700" class="seqhover-life"/>
+  <line x1="1020" y1="72" x2="1020" y2="700" class="seqhover-life"/>
+
+  <!-- activations -->
+  <rect x="318" y="96" width="14" height="44" class="seqhover-act"/>
+  <rect x="578" y="134" width="14" height="356" class="seqhover-act"/>
+  <rect x="828" y="190" width="14" height="40" class="seqhover-act"/>
+  <rect x="828" y="276" width="14" height="40" class="seqhover-act"/>
+  <rect x="828" y="414" width="14" height="34" class="seqhover-act"/>
+  <rect x="318" y="482" width="14" height="110" class="seqhover-act"/>
+  <rect x="1013" y="560" width="14" height="110" class="seqhover-act"/>
+
+  <!-- 1 -->
+  <path d="M95,108 H314" class="seqhover-m" marker-end="url(#sh-a)"/>
+  <text x="104" y="100" class="seqhover-l">holds Shift over a file</text>
+  <text x="340" y="112" class="seqhover-c">poll(): GetAsyncKeyState</text>
+  <rect x="150" y="118" width="150" height="22" rx="4" class="seqhover-n"/><text x="225" y="134" text-anchor="middle" class="seqhover-nt">every 25 ms, ~µs</text>
+  <!-- 2 -->
+  <path d="M332,140 H574" class="seqhover-m" marker-end="url(#sh-o)"/>
+  <text x="350" y="160" class="seqhover-c">worker.submit(x, y)</text>
+  <text x="350" y="176" class="seqhover-l" font-size="12">async, latest request wins</text>
+  <!-- 3 -->
+  <text x="600" y="164" class="seqhover-c">WindowFromPoint → root class</text>
+  <!-- 4 -->
+  <path d="M592,196 H824" class="seqhover-m" marker-end="url(#sh-a)"/>
+  <text x="600" y="190" class="seqhover-c">ElementFromPointBuildCache</text>
+  <path d="M828,226 H596" class="seqhover-r" marker-end="url(#sh-o)"/>
+  <text x="612" y="244" class="seqhover-l">ListItem name + rect (1 round trip)</text>
+  <!-- 5 cache -->
+  <path d="M592,282 H824" class="seqhover-m" marker-end="url(#sh-a)"/>
+  <text x="600" y="276" class="seqhover-c">Shell.Application.Windows()</text>
+  <path d="M828,312 H596" class="seqhover-r" marker-end="url(#sh-o)"/>
+  <text x="612" y="330" class="seqhover-l">folder path of this window/tab</text>
+  <rect x="860" y="278" width="214" height="40" rx="5" class="seqhover-w"/><text x="967" y="294" text-anchor="middle" class="seqhover-wt">only on cache miss</text><text x="967" y="311" text-anchor="middle" class="seqhover-wt">key = HWND + window title</text>
+  <!-- 6 match -->
+  <text x="600" y="368" class="seqhover-c">match name in folder</text>
+  <text x="600" y="386" class="seqhover-l" font-size="12">(stat; scandir if extensions are hidden)</text>
+  <!-- 7 selection -->
+  <path d="M592,420 H824" class="seqhover-m" marker-end="url(#sh-a)"/>
+  <text x="600" y="414" class="seqhover-c">SelectedItems().Count</text>
+  <path d="M828,444 H596" class="seqhover-r" marker-end="url(#sh-o)"/>
+  <text x="612" y="462" class="seqhover-l">≥2 selected: their paths (cached)</text>
+  <!-- 8 result -->
+  <path d="M578,486 H336" class="seqhover-m" marker-end="url(#sh-o)"/>
+  <text x="372" y="480" class="seqhover-c">hovered.emit(path, …)</text>
+  <rect x="362" y="492" width="198" height="22" rx="4" class="seqhover-n"/><text x="461" y="508" text-anchor="middle" class="seqhover-nt">lookup median ≈ 14 ms</text>
+  <!-- 9 main work -->
+  <text x="112" y="532" class="seqhover-c">stale? (cursor moved &gt;60 px)</text>
+  <text x="112" y="550" class="seqhover-c">targets_for / actions_for</text>
+  <text x="112" y="568" class="seqhover-c">prefs.order (smart order)</text>
+  <!-- 10 show -->
+  <path d="M332,580 H1009" class="seqhover-m" marker-end="url(#sh-a)"/>
+  <text x="600" y="574" class="seqhover-c">show_for(): pooled chips, adjustSize, place</text>
+  <rect x="682" y="590" width="300" height="22" rx="4" class="seqhover-n"/><text x="832" y="606" text-anchor="middle" class="seqhover-nt">lookup → visible median ≈ 2.4 ms</text>
+  <!-- 11 visible -->
+  <path d="M1013,650 H99" class="seqhover-m" marker-end="url(#sh-a)"/>
+  <text x="380" y="644" class="seqhover-l">popup fades + rises in (110 ms), offers formats + actions</text>
+  <text x="380" y="682" class="seqhover-l" fill="#475569">Pictures only: a thumbnail is made on a separate thread and swapped in when ready.</text>
+</svg><figcaption><b>Figure 3 · Hover-to-popup sequence.</b> Median timings: see chapter 10.</figcaption></figure>
+</section>
+<section class="chapter cont" id="hover2" data-toc="Hover pipeline details">
+<h2><span class="num">6</span>Hover pipeline details</h2>
+<ol class="steps">
+<li><b>Poll (tray.App.poll, 25 ms).</b> Two <code>GetAsyncKeyState</code> calls (Shift, Esc). A lookup is submitted when Shift goes down, or when the pointer moved ≥ 5 px while Shift is held, and not while the popup is busy, a resize menu is open, the trim panel is visible, or the pointer is over the popup.</li>
+<li><b>Root window.</b> <code>WindowFromPoint</code> + <code>GetAncestor(GA_ROOT)</code>; only <code>CabinetWClass</code>, <code>ExploreWClass</code>, <code>Progman</code>, <code>WorkerW</code> continue.</li>
+<li><b>UIA hit test.</b> A raw <code>IUIAutomation</code> with a <code>CacheRequest</code> (rect, control type, name, class) makes each hop one cross-process call. Up to four parents are walked to a ListItem/DataItem; in gaps the container's items are fetched in one <code>FindAllBuildCache</code> and hit-tested with 8 px tolerance.</li>
+<li><b>Folder.</b> <code>Shell.Application.Windows()</code> gives the folder of the window/tab; cached per (HWND, window title) in an LRU of 16. Desktop uses the user and public desktop folders. Virtual folders (Home, Gallery, search) ask the view for the item's real path (max 400 items).</li>
+<li><b>Name → path.</b> <code>stat</code> on <i>folder\name</i>; if extensions are hidden, <code>scandir</code> matches the stem. A miss triggers one cache refresh.</li>
+<li><b>Selection.</b> One <code>SelectedItems().Count</code>; with ≥ 2, up to 500 paths are read and cached by (HWND, count, first, last) and only used if the hovered file is part of it.</li>
+<li><b>Show.</b> Back on the main thread: drop if the pointer moved &gt; 60 px; intersect targets/actions over the selection; order by pick counts; <code>Popup.show_for</code> reuses pooled chips, places the frame near the cursor and runs a 175 ms fade and 4 px settle. Pictures request an async thumbnail; videos are never opened.</li>
+</ol>
+<div class="callout tip"><p><b>Quick picks, theme, Recycle Bin.</b> Number keys are registered as hot keys only while the pick list is up (no keyboard hook, nothing is recorded). The popup reads the Windows light/dark setting each time it shows (<code>ui.THEMES</code>). With <code>after_convert = recycle</code>, <code>engine.recycle_original</code> sends the source to the Recycle Bin only after a non-empty, different output exists, and never for actions such as Trim or Compress.</p></div>
+<div class="callout tip"><p><b>Failure handling.</b> Any exception in the lookup thread is logged and the COM objects are rebuilt on the next request (e.g. after Explorer restarts). A result for a stale position is dropped.</p></div>
+</section>
+
+<!-- 7 -->
+<section class="chapter" id="engine" data-toc="Conversion engine and routing table" data-sub="generated from engine.targets_for">
+<h2><span class="num">7</span>Conversion engine and routing table</h2>
+<p>The table below is generated by <code>tools/build_docs.py</code> from <code>engine._base_targets()</code> and <code>engine.targets_for()</code> with Office and Pandoc switched on and off, so it always matches the code. Every route is also an allow-list: <code>engine.is_allowed(ext, target)</code> is checked by the popup, the IPC handler and <code>convert()</code> itself.</p>
+<table><thead><tr><th>From</th><th>Always</th><th>+ with Microsoft Office</th><th>+ with Pandoc</th><th>Engine</th></tr></thead><tbody><tr><td><span class='badge b-audio'>AAC WMA</span></td><td><span class="badge b-audio">MP3</span> <span class="badge b-audio">WAV</span> <span class="badge b-audio">FLAC</span> <span class="badge b-audio">OGG</span> <span class="badge b-audio">M4A</span> <span class="badge b-audio">OPUS</span></td><td>-</td><td>-</td><td class='small'>FFmpeg</td></tr><tr><td><span class='badge b-audio'>FLAC</span></td><td><span class="badge b-audio">MP3</span> <span class="badge b-audio">WAV</span> <span class="badge b-audio">OGG</span> <span class="badge b-audio">M4A</span> <span class="badge b-audio">OPUS</span></td><td>-</td><td>-</td><td class='small'>FFmpeg</td></tr><tr><td><span class='badge b-audio'>M4A</span></td><td><span class="badge b-audio">MP3</span> <span class="badge b-audio">WAV</span> <span class="badge b-audio">FLAC</span> <span class="badge b-audio">OGG</span> <span class="badge b-audio">OPUS</span></td><td>-</td><td>-</td><td class='small'>FFmpeg</td></tr><tr><td><span class='badge b-audio'>MP3</span></td><td><span class="badge b-audio">WAV</span> <span class="badge b-audio">FLAC</span> <span class="badge b-audio">OGG</span> <span class="badge b-audio">M4A</span> <span class="badge b-audio">OPUS</span></td><td>-</td><td>-</td><td class='small'>FFmpeg</td></tr><tr><td><span class='badge b-audio'>OGG</span></td><td><span class="badge b-audio">MP3</span> <span class="badge b-audio">WAV</span> <span class="badge b-audio">FLAC</span> <span class="badge b-audio">M4A</span> <span class="badge b-audio">OPUS</span></td><td>-</td><td>-</td><td class='small'>FFmpeg</td></tr><tr><td><span class='badge b-audio'>OPUS</span></td><td><span class="badge b-audio">MP3</span> <span class="badge b-audio">WAV</span> <span class="badge b-audio">FLAC</span> <span class="badge b-audio">OGG</span> <span class="badge b-audio">M4A</span></td><td>-</td><td>-</td><td class='small'>FFmpeg</td></tr><tr><td><span class='badge b-audio'>WAV</span></td><td><span class="badge b-audio">MP3</span> <span class="badge b-audio">FLAC</span> <span class="badge b-audio">OGG</span> <span class="badge b-audio">M4A</span> <span class="badge b-audio">OPUS</span></td><td>-</td><td>-</td><td class='small'>FFmpeg</td></tr><tr><td><span class='badge b-data'>CSV</span></td><td>-</td><td><span class="badge b-pdf">PDF</span> <span class="badge b-data">XLSX</span></td><td>-</td><td class='small'>Excel</td></tr><tr><td><span class='badge b-data'>XLS</span></td><td>-</td><td><span class="badge b-pdf">PDF</span> <span class="badge b-data">XLSX</span> <span class="badge b-data">CSV</span></td><td>-</td><td class='small'>Excel</td></tr><tr><td><span class='badge b-data'>XLSX</span></td><td>-</td><td><span class="badge b-pdf">PDF</span> <span class="badge b-data">CSV</span></td><td>-</td><td class='small'>Excel</td></tr><tr><td><span class='badge b-doc'>DOC</span></td><td>-</td><td><span class="badge b-pdf">PDF</span> <span class="badge b-doc">TXT</span> <span class="badge b-doc">DOCX</span> <span class="badge b-doc">ODT</span> <span class="badge b-doc">RTF</span></td><td>-</td><td class='small'>Word</td></tr><tr><td><span class='badge b-doc'>DOCX</span></td><td>-</td><td><span class="badge b-pdf">PDF</span> <span class="badge b-doc">TXT</span> <span class="badge b-doc">ODT</span> <span class="badge b-doc">RTF</span></td><td><span class="badge b-doc">MD</span> <span class="badge b-doc">HTML</span> <span class="badge b-doc">EPUB</span></td><td class='small'>Pandoc, Word</td></tr><tr><td><span class='badge b-doc'>EPUB</span></td><td>-</td><td>-</td><td><span class="badge b-doc">MD</span> <span class="badge b-pdf">PDF</span> <span class="badge b-doc">HTML</span> <span class="badge b-doc">DOCX</span> <span class="badge b-doc">TXT</span> <span class="badge b-doc">RTF</span> <span class="badge b-doc">ODT</span></td><td class='small'>Pandoc, Pandoc → Word</td></tr><tr><td><span class='badge b-doc'>HTM HTML</span></td><td>-</td><td>-</td><td><span class="badge b-doc">MD</span> <span class="badge b-pdf">PDF</span> <span class="badge b-doc">DOCX</span> <span class="badge b-doc">TXT</span> <span class="badge b-doc">RTF</span> <span class="badge b-doc">EPUB</span> <span class="badge b-doc">ODT</span></td><td class='small'>Pandoc, Pandoc → Word</td></tr><tr><td><span class='badge b-doc'>MARKDOWN MD</span></td><td>-</td><td>-</td><td><span class="badge b-doc">HTML</span> <span class="badge b-pdf">PDF</span> <span class="badge b-doc">DOCX</span> <span class="badge b-doc">TXT</span> <span class="badge b-doc">RTF</span> <span class="badge b-doc">EPUB</span> <span class="badge b-doc">ODT</span></td><td class='small'>Pandoc, Pandoc → Word</td></tr><tr><td><span class='badge b-doc'>ODT</span></td><td>-</td><td><span class="badge b-pdf">PDF</span> <span class="badge b-doc">TXT</span> <span class="badge b-doc">DOCX</span> <span class="badge b-doc">RTF</span></td><td><span class="badge b-doc">MD</span> <span class="badge b-doc">HTML</span> <span class="badge b-doc">EPUB</span></td><td class='small'>Pandoc, Word</td></tr><tr><td><span class='badge b-doc'>PPT PPTX</span></td><td>-</td><td><span class="badge b-pdf">PDF</span></td><td>-</td><td class='small'>PowerPoint</td></tr><tr><td><span class='badge b-doc'>RTF</span></td><td>-</td><td><span class="badge b-pdf">PDF</span> <span class="badge b-doc">TXT</span> <span class="badge b-doc">DOCX</span> <span class="badge b-doc">ODT</span></td><td><span class="badge b-doc">MD</span> <span class="badge b-doc">HTML</span> <span class="badge b-doc">EPUB</span></td><td class='small'>Pandoc, Word</td></tr><tr><td><span class='badge b-doc'>TXT</span></td><td>-</td><td><span class="badge b-pdf">PDF</span> <span class="badge b-doc">DOCX</span></td><td>-</td><td class='small'>Word</td></tr><tr><td><span class='badge b-image'>BMP HEIC HEIF ICO TIF TIFF</span></td><td><span class="badge b-image">PNG</span> <span class="badge b-image">JPG</span> <span class="badge b-image">WEBP</span> <span class="badge b-pdf">PDF</span> <span class="badge b-image">GIF</span></td><td>-</td><td>-</td><td class='small'>Pillow</td></tr><tr><td><span class='badge b-image'>GIF</span></td><td><span class="badge b-video">MP4</span> <span class="badge b-video">WEBM</span> <span class="badge b-video">MKV</span> <span class="badge b-image">PNG</span> <span class="badge b-image">WEBP</span></td><td>-</td><td>-</td><td class='small'>FFmpeg</td></tr><tr><td><span class='badge b-image'>JPEG JPG</span></td><td><span class="badge b-image">PNG</span> <span class="badge b-image">WEBP</span> <span class="badge b-pdf">PDF</span> <span class="badge b-image">GIF</span> <span class="badge b-image">BMP</span></td><td>-</td><td>-</td><td class='small'>Pillow</td></tr><tr><td><span class='badge b-image'>PNG</span></td><td><span class="badge b-image">JPG</span> <span class="badge b-image">WEBP</span> <span class="badge b-pdf">PDF</span> <span class="badge b-image">GIF</span> <span class="badge b-image">ICO</span></td><td>-</td><td>-</td><td class='small'>Pillow</td></tr><tr><td><span class='badge b-image'>WEBP</span></td><td><span class="badge b-image">PNG</span> <span class="badge b-image">JPG</span> <span class="badge b-pdf">PDF</span> <span class="badge b-image">GIF</span></td><td>-</td><td>-</td><td class='small'>Pillow</td></tr><tr><td><span class='badge b-pdf'>PDF</span></td><td><span class="badge b-image">PNG</span> <span class="badge b-image">JPG</span> <span class="badge b-doc">TXT</span></td><td>-</td><td><span class="badge b-doc">DOCX</span></td><td class='small'>pypdfium2, pypdfium2 → Pandoc</td></tr><tr><td><span class='badge b-video'>AVI FLV M4V TS WMV</span></td><td><span class="badge b-video">MP4</span> <span class="badge b-video">MKV</span> <span class="badge b-video">MOV</span> <span class="badge b-video">WEBM</span> <span class="badge b-image">GIF</span> <span class="badge b-audio">MP3</span> <span class="badge b-audio">WAV</span></td><td>-</td><td>-</td><td class='small'>FFmpeg</td></tr><tr><td><span class='badge b-video'>MKV</span></td><td><span class="badge b-video">MP4</span> <span class="badge b-video">MOV</span> <span class="badge b-video">WEBM</span> <span class="badge b-image">GIF</span> <span class="badge b-audio">MP3</span> <span class="badge b-audio">WAV</span></td><td>-</td><td>-</td><td class='small'>FFmpeg</td></tr><tr><td><span class='badge b-video'>MOV</span></td><td><span class="badge b-video">MP4</span> <span class="badge b-video">MKV</span> <span class="badge b-video">WEBM</span> <span class="badge b-image">GIF</span> <span class="badge b-audio">MP3</span> <span class="badge b-audio">WAV</span></td><td>-</td><td>-</td><td class='small'>FFmpeg</td></tr><tr><td><span class='badge b-video'>MP4</span></td><td><span class="badge b-video">MKV</span> <span class="badge b-video">MOV</span> <span class="badge b-video">WEBM</span> <span class="badge b-image">GIF</span> <span class="badge b-audio">MP3</span> <span class="badge b-audio">WAV</span></td><td>-</td><td>-</td><td class='small'>FFmpeg</td></tr><tr><td><span class='badge b-video'>WEBM</span></td><td><span class="badge b-video">MP4</span> <span class="badge b-video">MKV</span> <span class="badge b-video">MOV</span> <span class="badge b-image">GIF</span> <span class="badge b-audio">MP3</span> <span class="badge b-audio">WAV</span></td><td>-</td><td>-</td><td class='small'>FFmpeg</td></tr></tbody></table>
+<h3>Video and audio actions</h3>
+<table><thead><tr><th>Action</th><th>For</th><th>How</th><th>Output</th></tr></thead><tbody><tr><td class='k'><code>a:trim</code> Trim</td><td>Video + audio</td><td>Stream copy (instant) or Precise re-encode</td><td><code>name (trimmed).ext</code></td></tr><tr><td class='k'><code>a:audio</code> MP3 audio</td><td>Video</td><td>libmp3lame VBR q2</td><td><code>name.mp3</code></td></tr><tr><td class='k'><code>a:compress</code> Compress</td><td>Video</td><td>x264 CRF (setting) or NVENC CQ = CRF+2, AAC 128k</td><td><code>name (compressed).mp4</code></td></tr><tr><td class='k'><code>a:wa</code> WhatsApp ≤16MB</td><td>Video</td><td>bitrate = 16 MB budget ÷ duration, up to 3 tries</td><td><code>name (WhatsApp).mp4</code></td></tr><tr><td class='k'><code>a:1080</code> 1080p</td><td>Video</td><td>scale to ≤1080 lines, never upscales</td><td><code>name (1080p).mp4</code></td></tr><tr><td class='k'><code>a:720</code> 720p</td><td>Video</td><td>≤720 lines</td><td><code>name (720p).mp4</code></td></tr><tr><td class='k'><code>a:480</code> 480p</td><td>Video</td><td>≤480 lines</td><td><code>name (480p).mp4</code></td></tr></tbody></table>
+</section>
+<section class="chapter wide" id="pipeline" data-toc="Conversion pipeline per engine family">
+<h2><span class="num">8</span>Conversion pipeline per engine family</h2>
+<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 780" width="1100" height="780" role="img" aria-labelledby="pe-t pe-d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="pe-t">Conversion pipeline per engine family</title>
+  <desc id="pe-d">Every job passes the same checks (validate source, allow-list, reserve a new output name), then one of five engine families does the work, then the output is verified. On error or cancel everything the job created is deleted.</desc>
+  <defs>
+    <marker id="pe-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <style>
+      .pipelineen-g{fill:#f1f2f4;stroke:#3a3a44;stroke-width:1.6}
+      .pipelineen-gt{font-size:13.5px;font-weight:700;fill:#1c1c28}
+      .pipelineen-gc{font-size:11.5px;fill:#475569;font-family:Consolas, monospace}
+      .pipelineen-f{stroke:#475569;stroke-width:1.6;fill:none}
+      .pipelineen-lane{stroke-width:1.5}
+      .pipelineen-lt{font-size:14px;font-weight:800}
+      .pipelineen-ls{font-size:11.5px;fill:#475569}
+      .pipelineen-b{fill:#ffffff;stroke-width:1.4}
+      .pipelineen-bt{font-size:12.5px;fill:#0f172a}
+      .pipelineen-bb{font-size:12.5px;fill:#0f172a;font-weight:700}
+      .pipelineen-err{fill:#fff1f2;stroke:#e11d48;stroke-width:1.6}
+      .pipelineen-errt{font-size:13px;fill:#9f1239;font-weight:700}
+      .pipelineen-errs{font-size:12.5px;fill:#881337}
+      .pipelineen-ok{fill:#ecfdf5;stroke:#10b981;stroke-width:1.6}
+      .pipelineen-okt{font-size:13px;fill:#065f46;font-weight:700}
+    </style>
+  </defs>
+  <rect width="1100" height="780" fill="#ffffff"/>
+
+  <!-- common prefix -->
+  <rect x="20" y="20" width="150" height="62" rx="10" class="pipelineen-g"/><text x="95" y="46" text-anchor="middle" class="pipelineen-gt">Job from queue</text><text x="95" y="66" text-anchor="middle" class="pipelineen-gc">(src, target, opts)</text>
+  <rect x="210" y="20" width="190" height="62" rx="10" class="pipelineen-g"/><text x="305" y="46" text-anchor="middle" class="pipelineen-gt">Check the source</text><text x="305" y="66" text-anchor="middle" class="pipelineen-gc">validate_source()</text>
+  <rect x="440" y="20" width="190" height="62" rx="10" class="pipelineen-g"/><text x="535" y="46" text-anchor="middle" class="pipelineen-gt">Format allowed?</text><text x="535" y="66" text-anchor="middle" class="pipelineen-gc">is_allowed(ext, target)</text>
+  <rect x="670" y="20" width="210" height="62" rx="10" class="pipelineen-g"/><text x="775" y="46" text-anchor="middle" class="pipelineen-gt">Reserve new name</text><text x="775" y="66" text-anchor="middle" class="pipelineen-gc">reserve_output (O_EXCL)</text>
+  <path d="M920,22 L990,51 L920,80 L850,51 Z" transform="translate(70,0)" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+  <text x="990" y="48" text-anchor="middle" class="pipelineen-gt" fill="#78350f">route by</text><text x="990" y="64" text-anchor="middle" class="pipelineen-gt" fill="#78350f">family</text>
+  <path d="M170,51 H206" class="pipelineen-f" marker-end="url(#pe-a)"/>
+  <path d="M400,51 H436" class="pipelineen-f" marker-end="url(#pe-a)"/>
+  <path d="M630,51 H666" class="pipelineen-f" marker-end="url(#pe-a)"/>
+  <path d="M880,51 H916" class="pipelineen-f" marker-end="url(#pe-a)"/>
+  <text x="305" y="100" text-anchor="middle" class="pipelineen-ls">local drive, regular file, no links/ADS/UNC</text>
+  <text x="775" y="100" text-anchor="middle" class="pipelineen-ls">"name.ext", "name (1).ext"… never overwrites</text>
+  <path d="M990,82 V112 H40 V132" class="pipelineen-f"/>
+
+  <!-- lanes -->
+  <g>
+    <rect x="20" y="132" width="1060" height="96" rx="12" fill="#f4f4f6" stroke="#8b8d99" class="pipelineen-lane"/>
+    <text x="36" y="160" class="pipelineen-lt" fill="#1c1c20">Video &amp; audio</text><text x="36" y="178" class="pipelineen-ls">ffprobe + ffmpeg</text><text x="36" y="194" class="pipelineen-ls">(separate processes)</text>
+    <rect x="190" y="148" width="190" height="64" rx="8" class="pipelineen-b" stroke="#8b8d99"/><text x="285" y="173" text-anchor="middle" class="pipelineen-bb">Probe headers only</text><text x="285" y="192" text-anchor="middle" class="pipelineen-bt">-protocol_whitelist file</text>
+    <rect x="410" y="148" width="200" height="64" rx="8" class="pipelineen-b" stroke="#8b8d99"/><text x="510" y="173" text-anchor="middle" class="pipelineen-bb">Refuse playlists</text><text x="510" y="192" text-anchor="middle" class="pipelineen-bt">hls, concat, image2, lavfi…</text>
+    <rect x="640" y="148" width="210" height="64" rx="8" class="pipelineen-b" stroke="#8b8d99"/><text x="745" y="173" text-anchor="middle" class="pipelineen-bb">Pick encoder</text><text x="745" y="192" text-anchor="middle" class="pipelineen-bt">copy if possible, NVENC, x264, VP9</text>
+    <rect x="880" y="148" width="180" height="64" rx="8" class="pipelineen-b" stroke="#8b8d99"/><text x="970" y="173" text-anchor="middle" class="pipelineen-bb">Run ffmpeg</text><text x="970" y="192" text-anchor="middle" class="pipelineen-bt">-progress pipe:1 → %</text>
+    <path d="M380,180 H406" class="pipelineen-f" marker-end="url(#pe-a)"/><path d="M610,180 H636" class="pipelineen-f" marker-end="url(#pe-a)"/><path d="M850,180 H876" class="pipelineen-f" marker-end="url(#pe-a)"/>
+  </g>
+  <g>
+    <rect x="20" y="240" width="1060" height="96" rx="12" fill="#f0fdfa" stroke="#2dd4bf" class="pipelineen-lane"/>
+    <text x="36" y="268" class="pipelineen-lt" fill="#0f766e">Pictures</text><text x="36" y="286" class="pipelineen-ls">Pillow, pillow-heif</text><text x="36" y="302" class="pipelineen-ls">(in process)</text>
+    <rect x="190" y="256" width="190" height="64" rx="8" class="pipelineen-b" stroke="#2dd4bf"/><text x="285" y="281" text-anchor="middle" class="pipelineen-bb">Open</text><text x="285" y="300" text-anchor="middle" class="pipelineen-bt">HEIC opener only if needed</text>
+    <rect x="410" y="256" width="200" height="64" rx="8" class="pipelineen-b" stroke="#2dd4bf"/><text x="510" y="281" text-anchor="middle" class="pipelineen-bb">Size limits</text><text x="510" y="300" text-anchor="middle" class="pipelineen-bt">≤120 MP, bomb check</text>
+    <rect x="640" y="256" width="210" height="64" rx="8" class="pipelineen-b" stroke="#2dd4bf"/><text x="745" y="281" text-anchor="middle" class="pipelineen-bb">Fix colours</text><text x="745" y="300" text-anchor="middle" class="pipelineen-bt">transparent → white for JPG/PDF</text>
+    <rect x="880" y="256" width="180" height="64" rx="8" class="pipelineen-b" stroke="#2dd4bf"/><text x="970" y="281" text-anchor="middle" class="pipelineen-bb">Save</text><text x="970" y="300" text-anchor="middle" class="pipelineen-bt">quality 92, GIF animated</text>
+    <path d="M380,288 H406" class="pipelineen-f" marker-end="url(#pe-a)"/><path d="M610,288 H636" class="pipelineen-f" marker-end="url(#pe-a)"/><path d="M850,288 H876" class="pipelineen-f" marker-end="url(#pe-a)"/>
+  </g>
+  <g>
+    <rect x="20" y="348" width="1060" height="96" rx="12" fill="#fef2f2" stroke="#f87171" class="pipelineen-lane"/>
+    <text x="36" y="376" class="pipelineen-lt" fill="#b91c1c">PDF</text><text x="36" y="394" class="pipelineen-ls">pypdfium2 (PDFium)</text><text x="36" y="410" class="pipelineen-ls">(in process, 1 at a time)</text>
+    <rect x="190" y="364" width="190" height="64" rx="8" class="pipelineen-b" stroke="#f87171"/><text x="285" y="389" text-anchor="middle" class="pipelineen-bb">Open</text><text x="285" y="408" text-anchor="middle" class="pipelineen-bt">password → clear error</text>
+    <rect x="410" y="364" width="200" height="64" rx="8" class="pipelineen-b" stroke="#f87171"/><text x="510" y="389" text-anchor="middle" class="pipelineen-bb">Render or read text</text><text x="510" y="408" text-anchor="middle" class="pipelineen-bt">150 dpi, ≤40 MP per page</text>
+    <rect x="640" y="364" width="210" height="64" rx="8" class="pipelineen-b" stroke="#f87171"/><text x="745" y="389" text-anchor="middle" class="pipelineen-bb">One image per page</text><text x="745" y="408" text-anchor="middle" class="pipelineen-bt">name.png, name_p2.png…</text>
+    <rect x="880" y="364" width="180" height="64" rx="8" class="pipelineen-b" stroke="#f87171"/><text x="970" y="389" text-anchor="middle" class="pipelineen-bb">Stop at 500 pages</text><text x="970" y="408" text-anchor="middle" class="pipelineen-bt">progress per page</text>
+    <path d="M380,396 H406" class="pipelineen-f" marker-end="url(#pe-a)"/><path d="M610,396 H636" class="pipelineen-f" marker-end="url(#pe-a)"/><path d="M850,396 H876" class="pipelineen-f" marker-end="url(#pe-a)"/>
+  </g>
+  <g>
+    <rect x="20" y="456" width="1060" height="96" rx="12" fill="#eff6ff" stroke="#60a5fa" class="pipelineen-lane"/>
+    <text x="36" y="484" class="pipelineen-lt" fill="#1d4ed8">Office files</text><text x="36" y="502" class="pipelineen-ls">Word, Excel, PowerPoint</text><text x="36" y="518" class="pipelineen-ls">(COM, 1 at a time)</text>
+    <rect x="190" y="472" width="190" height="64" rx="8" class="pipelineen-b" stroke="#60a5fa"/><text x="285" y="497" text-anchor="middle" class="pipelineen-bb">Private instance</text><text x="285" y="516" text-anchor="middle" class="pipelineen-bt">DispatchEx, our PID only</text>
+    <rect x="410" y="472" width="200" height="64" rx="8" class="pipelineen-b" stroke="#60a5fa"/><text x="510" y="497" text-anchor="middle" class="pipelineen-bb">Lock it down</text><text x="510" y="516" text-anchor="middle" class="pipelineen-bt">macros off, read-only, no links</text>
+    <rect x="640" y="472" width="210" height="64" rx="8" class="pipelineen-b" stroke="#60a5fa"/><text x="745" y="497" text-anchor="middle" class="pipelineen-bb">Save as / export</text><text x="745" y="516" text-anchor="middle" class="pipelineen-bt">watchdog: 180 s</text>
+    <rect x="880" y="472" width="180" height="64" rx="8" class="pipelineen-b" stroke="#60a5fa"/><text x="970" y="497" text-anchor="middle" class="pipelineen-bb">Quit our instance</text><text x="970" y="516" text-anchor="middle" class="pipelineen-bt">kill only our PID if stuck</text>
+    <path d="M380,504 H406" class="pipelineen-f" marker-end="url(#pe-a)"/><path d="M610,504 H636" class="pipelineen-f" marker-end="url(#pe-a)"/><path d="M850,504 H876" class="pipelineen-f" marker-end="url(#pe-a)"/>
+  </g>
+  <g>
+    <rect x="20" y="564" width="1060" height="96" rx="12" fill="#f8fafc" stroke="#94a3b8" class="pipelineen-lane"/>
+    <text x="36" y="592" class="pipelineen-lt" fill="#334155">Documents</text><text x="36" y="610" class="pipelineen-ls">Pandoc (optional)</text><text x="36" y="626" class="pipelineen-ls">(separate process)</text>
+    <rect x="190" y="580" width="190" height="64" rx="8" class="pipelineen-b" stroke="#94a3b8"/><text x="285" y="605" text-anchor="middle" class="pipelineen-bb">pandoc --sandbox</text><text x="285" y="624" text-anchor="middle" class="pipelineen-bt">-f in -t out -- file</text>
+    <rect x="410" y="580" width="310" height="64" rx="8" class="pipelineen-b" stroke="#94a3b8"/><text x="565" y="605" text-anchor="middle" class="pipelineen-bb">PDF → DOCX (text only)</text><text x="565" y="624" text-anchor="middle" class="pipelineen-bt">pypdfium2 text → HTML → pandoc → DOCX</text>
+    <rect x="750" y="580" width="310" height="64" rx="8" class="pipelineen-b" stroke="#94a3b8"/><text x="905" y="605" text-anchor="middle" class="pipelineen-bb">MD / HTML / EPUB → PDF</text><text x="905" y="624" text-anchor="middle" class="pipelineen-bt">pandoc → DOCX → Word (no PDF engine)</text>
+  </g>
+
+  <!-- suffix -->
+  <rect x="20" y="684" width="300" height="76" rx="10" class="pipelineen-ok"/>
+  <text x="170" y="712" text-anchor="middle" class="pipelineen-okt">Check: output exists and is not empty</text>
+  <text x="170" y="732" text-anchor="middle" class="pipelineen-bt">→ return the new file(s); popup shows ✓</text>
+  <text x="170" y="750" text-anchor="middle" class="pipelineen-bt">"Show in folder" selects it in Explorer</text>
+  <rect x="350" y="684" width="730" height="76" rx="10" class="pipelineen-err"/>
+  <text x="370" y="710" class="pipelineen-errt">On any error or Cancel</text>
+  <text x="370" y="730" class="pipelineen-errs">kill only the helper process / Office PID this job started, then delete every file this job created</text>
+  <text x="370" y="749" class="pipelineen-errs">(and Office temp files that appeared during the job). Your original file is never modified.</text>
+</svg><figcaption><b>Figure 4 · Pipeline.</b> Common checks, five families, verification and cleanup.</figcaption></figure>
+</section>
+<section class="chapter" id="jobs" data-toc="Jobs, batches and cancel">
+<h2><span class="num">9</span>Jobs, batches and cancel</h2>
+<ul>
+<li><b>Batch</b> = list of <code>(src, target, opts)</code> sharing one <code>CancelToken</code>, capped at <code>MAX_BATCH = 1000</code>. Each item is submitted to the pool chosen by <code>engine.pool_for</code>.</li>
+<li><b>Cancel</b> sets the token, kills every registered <code>Popen</code> and Office PID, and cancels not-yet-started futures (counted as cancelled). A process registered after cancel is killed immediately.</li>
+<li><b>Cleanup.</b> <code>convert()</code> deletes every file it created (retrying 10 × 0.2 s while a killed process releases its handle); Office temp files that appeared during a killed Office job are removed, never pre-existing ones.</li>
+<li><b>Outputs</b> are reserved first with <code>O_CREAT|O_EXCL</code> ("name.ext", "name (1).ext", … up to 9999), so two jobs can never write the same file and nothing is overwritten.</li>
+<li><b>Quit</b> (tray, installer <code>--quit</code>) cancels all batches and waits for the pools.</li>
+<li><b>Notifications:</b> <i>smart</i> = batches, right-click jobs, or popup already hidden; a user cancel never produces a toast.</li>
+</ul>
+</section>
+
+<!-- IPC -->
+<section class="chapter wide" id="ipc" data-toc="Right-click menu, IPC and batching">
+<h2><span class="num">10</span>Right-click menu, IPC and batching</h2>
+<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 700" width="1100" height="700" role="img" aria-labelledby="rc-t rc-d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="rc-t">Right-click menu to IPC to batch</title>
+  <desc id="rc-d">Explorer starts one short-lived Recaster process per selected file. Each validates its job and hands it to the running instance over a per-user named pipe; if none is running, the first becomes the app. The app re-validates every message, groups them for 600 ms and runs them as one batch.</desc>
+  <defs>
+    <marker id="rc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <style>
+      .flowrightc-ent{fill:#f1f2f4;stroke:#1c1c20;stroke-width:2}
+      .flowrightc-ents{fill:#c9cbd3}
+      .flowrightc-t{font-size:15px;font-weight:700;fill:#1c1c28}
+      .flowrightc-s{font-size:12.5px;fill:#334155}
+      .flowrightc-c{font-size:12px;fill:#334155;font-family:Consolas, monospace}
+      .flowrightc-cl{fill:#ffffff;stroke:#3a3a44;stroke-width:1.6}
+      .flowrightc-clh{fill:#3a3a44}
+      .flowrightc-clt{font-size:13px;font-weight:700;fill:#ffffff}
+      .flowrightc-st{font-size:12.5px;fill:#0f172a}
+      .flowrightc-f{stroke:#475569;stroke-width:1.6;fill:none}
+      .flowrightc-fd{stroke:#475569;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+      .flowrightc-pipe{fill:#fef3c7;stroke:#d97706;stroke-width:1.8}
+      .flowrightc-pt{font-size:14px;font-weight:700;fill:#78350f}
+      .flowrightc-ps{font-size:12px;fill:#78350f}
+      .flowrightc-sv{fill:#f4f4f6;stroke:#475569;stroke-width:1.6}
+      .flowrightc-svt{font-size:13px;font-weight:700;fill:#4c1d95}
+      .flowrightc-svs{font-size:12px;fill:#3b0764}
+      .flowrightc-lab{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+      .flowrightc-l{font-size:12.5px;fill:#0f172a}
+      .flowrightc-bad{fill:#fff1f2;stroke:#e11d48;stroke-width:1.4}
+      .flowrightc-badt{font-size:12px;fill:#9f1239}
+    </style>
+  </defs>
+  <rect width="1100" height="700" fill="#ffffff"/>
+
+  <!-- Explorer -->
+  <rect x="26" y="36" width="190" height="96" rx="4" class="flowrightc-ents"/><rect x="20" y="30" width="190" height="96" rx="4" class="flowrightc-ent"/>
+  <text x="115" y="58" text-anchor="middle" class="flowrightc-t">Explorer</text>
+  <text x="115" y="80" text-anchor="middle" class="flowrightc-s">3 files selected →</text>
+  <text x="115" y="98" text-anchor="middle" class="flowrightc-s">Convert to… → PNG</text>
+  <text x="115" y="116" text-anchor="middle" class="flowrightc-s">(Show more options)</text>
+  <path d="M115,126 V170" class="flowrightc-f" marker-end="url(#rc-a)"/>
+  <rect x="122" y="136" width="150" height="22" rx="4" class="flowrightc-lab"/><text x="197" y="152" text-anchor="middle" class="flowrightc-l">starts 3 processes</text>
+
+  <!-- client processes (stacked) -->
+  <rect x="40" y="194" width="330" height="268" rx="10" fill="#e5e7eb" stroke="#a8aab5"/>
+  <rect x="30" y="184" width="330" height="268" rx="10" fill="#f1f2f4" stroke="#a8aab5"/>
+  <g>
+    <rect x="20" y="174" width="330" height="268" rx="10" class="flowrightc-cl"/>
+    <path d="M20,200 V184 a10,10 0 0 1 10,-10 H340 a10,10 0 0 1 10,10 V200 Z" class="flowrightc-clh"/>
+    <text x="34" y="193" class="flowrightc-clt">Recaster.exe --convert "%1" png</text>
+    <text x="36" y="226" class="flowrightc-st">① Leave the file's folder: CWD → app data,</text>
+    <text x="54" y="244" class="flowrightc-st">DLL search without the CWD</text>
+    <text x="36" y="272" class="flowrightc-st">② valid_msg(): exact keys, local regular</text>
+    <text x="54" y="290" class="flowrightc-st">file, target on the allow-list</text>
+    <text x="36" y="318" class="flowrightc-st">③ ipc.send() (waits ≤300 ms for the pipe)</text>
+    <text x="36" y="346" class="flowrightc-st">④ Sent? exit 0.  Not running? take the</text>
+    <text x="54" y="364" class="flowrightc-st">single-instance mutex and become the app</text>
+    <text x="54" y="382" class="flowrightc-st">with this job; else retry every 150 ms</text>
+    <text x="54" y="400" class="flowrightc-st">(gives up after 20 s)</text>
+    <rect x="36" y="412" width="298" height="22" rx="4" class="flowrightc-bad"/><text x="185" y="428" text-anchor="middle" class="flowrightc-badt">invalid job → rejected, exit 2, nothing runs</text>
+  </g>
+
+  <!-- pipe -->
+  <path d="M350,300 H408" class="flowrightc-f" marker-end="url(#rc-a)"/>
+  <rect x="356" y="268" width="50" height="22" rx="4" class="flowrightc-lab"/><text x="381" y="284" text-anchor="middle" class="flowrightc-l">JSON</text>
+  <g>
+    <rect x="412" y="210" width="250" height="188" rx="16" class="flowrightc-pipe"/>
+    <text x="537" y="236" text-anchor="middle" class="flowrightc-pt">Named pipe (per user)</text>
+    <text x="537" y="256" text-anchor="middle" class="flowrightc-c">\\.\pipe\Recaster-&lt;hash&gt;</text>
+    <text x="428" y="282" class="flowrightc-ps">• DACL: your user + SYSTEM only</text>
+    <text x="428" y="300" class="flowrightc-ps">• PIPE_REJECT_REMOTE_CLIENTS</text>
+    <text x="428" y="318" class="flowrightc-ps">• FIRST_PIPE_INSTANCE (anti-squat)</text>
+    <text x="428" y="336" class="flowrightc-ps">• inbound only, one message ≤ 8 KB</text>
+    <text x="428" y="354" class="flowrightc-ps">• 2 s read timeout, overlapped I/O</text>
+    <text x="428" y="372" class="flowrightc-ps">• client asks for identify-level</text>
+    <text x="440" y="388" class="flowrightc-ps">impersonation only</text>
+  </g>
+  <path d="M662,300 H716" class="flowrightc-f" marker-end="url(#rc-a)"/>
+
+  <!-- server side -->
+  <text x="720" y="40" class="flowrightc-t">Running Recaster app</text>
+  <g>
+    <rect x="720" y="56" width="360" height="56" rx="10" class="flowrightc-sv"/>
+    <text x="736" y="79" class="flowrightc-svt">ipc thread: read until newline</text>
+    <text x="736" y="99" class="flowrightc-svs">&gt; 8 KB or not JSON or not an object → dropped</text>
+  </g>
+  <g>
+    <rect x="720" y="134" width="360" height="56" rx="10" class="flowrightc-sv"/>
+    <text x="736" y="157" class="flowrightc-svt">Qt signal → main thread</text>
+    <text x="736" y="177" class="flowrightc-svs">re-validated with valid_msg() (never trusted)</text>
+  </g>
+  <g>
+    <rect x="720" y="212" width="360" height="74" rx="10" class="flowrightc-sv"/>
+    <text x="736" y="235" class="flowrightc-svt">Collect into pending[target]</text>
+    <text x="736" y="255" class="flowrightc-svs">duplicates ignored, ≤ 1000 files per batch</text>
+    <text x="736" y="273" class="flowrightc-svs">600 ms timer restarts per file (max 4 s)</text>
+  </g>
+  <g>
+    <rect x="720" y="308" width="360" height="56" rx="10" class="flowrightc-sv"/>
+    <text x="736" y="331" class="flowrightc-svt">JobManager.submit(batch, origin="menu")</text>
+    <text x="736" y="351" class="flowrightc-svs">one batch, shared Cancel token</text>
+  </g>
+  <g>
+    <rect x="720" y="386" width="360" height="74" rx="10" class="flowrightc-sv"/>
+    <text x="736" y="409" class="flowrightc-svt">Progress popup "3/3 · Converting to PNG"</text>
+    <text x="736" y="429" class="flowrightc-svs">near the cursor; Cancel stops the whole batch</text>
+    <text x="736" y="447" class="flowrightc-svs">notification when done (Smart setting)</text>
+  </g>
+  <path d="M900,112 V130" class="flowrightc-f" marker-end="url(#rc-a)"/>
+  <path d="M900,190 V208" class="flowrightc-f" marker-end="url(#rc-a)"/>
+  <path d="M900,286 V304" class="flowrightc-f" marker-end="url(#rc-a)"/>
+  <path d="M900,364 V382" class="flowrightc-f" marker-end="url(#rc-a)"/>
+  <path d="M716,300 C700,200 700,90 716,84" class="flowrightc-fd"/>
+
+  <!-- trim note + first-launch -->
+  <rect x="20" y="490" width="520" height="86" rx="10" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="36" y="514" class="flowrightc-svt" fill="#334155">"Trim…" in the right-click menu</text>
+  <text x="36" y="536" class="flowrightc-st">sends {"cmd": "trim", "path": …}; the app opens the Trim panel</text>
+  <text x="36" y="556" class="flowrightc-st">for all collected files instead of converting straight away.</text>
+  <rect x="560" y="490" width="520" height="86" rx="10" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="576" y="514" class="flowrightc-svt" fill="#334155">Message schema (exact keys, nothing else)</text>
+  <text x="576" y="536" class="flowrightc-c">{"cmd":"convert","path":"C:\\…\\a.jpg","target":"png"}</text>
+  <text x="576" y="556" class="flowrightc-c">{"cmd":"trim","path":…}  {"cmd":"ping"|"welcome"|"quit"}</text>
+
+  <rect x="20" y="596" width="1060" height="84" rx="10" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="36" y="622" class="flowrightc-svt" fill="#065f46">Why one process per file?</text>
+  <text x="36" y="644" class="flowrightc-st">The classic menu uses MultiSelectModel=Player, so Explorer runs the command once per selected item. Each client</text>
+  <text x="36" y="664" class="flowrightc-st">is tiny (stdlib + pywin32), forwards its job in a few milliseconds and exits; the app turns them back into one batch.</text>
+</svg><figcaption><b>Figure 5 · Right-click → IPC → batch.</b></figcaption></figure>
+</section>
+<section class="chapter" id="reg" data-toc="Registry layout and persistence" data-sub="files, formats, locations">
+<h2><span class="num">11</span>Registry layout and persistence</h2>
+<h3>Registry (HKEY_CURRENT_USER only)</h3>
+<pre><code>HKCU\Software\Classes\SystemFileAssociations\.mp4\shell\Recaster
+    MUIVerb = "Convert to…"   SubCommands = ""   MultiSelectModel = "Player"   Icon = "&lt;exe&gt;"
+    shell\00mkv            MUIVerb = "MKV"
+        command            (default) = "&lt;exe&gt;" --convert "%1" mkv
+    shell\06a_audio       MUIVerb = "MP3 audio"   CommandFlags = 0x20 (separator before)
+    shell\99trim           MUIVerb = "Trim…"
+        command            (default) = "&lt;exe&gt;" --trim "%1"
+HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    Recaster = "&lt;exe&gt;"                      (only when Start with Windows is on)
+HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F3B2A41-…}_is1   (Setup only)</code></pre>
+<p>When running from source, <code>&lt;exe&gt;</code> is <code>"…\pythonw.exe" "…\app.py"</code>. Every argument is quoted by <code>common.quote_arg</code> (arguments containing <code>"</code> or NUL are rejected). The menu is refreshed at start-up if it points at another launcher; the Run value is repaired only if its target no longer exists (moved portable folder) and is never switched on by itself.</p>
+<h3>Files in %LOCALAPPDATA%\Recaster</h3>
+<table>
+<thead><tr><th>File</th><th>Format</th><th>Content / bounds</th></tr></thead>
+<tbody>
+<tr><td class="k"><code>settings.json</code></td><td>JSON object</td><td>the seven settings below; unknown keys, wrong types and out-of-range values are ignored/clamped on load</td></tr>
+<tr><td class="k"><code>prefs.json</code></td><td><code>{"v":1,"counts":{ext:{target:n}}}</code></td><td>pick counts; only allow-listed (ext, target) pairs, 0 &lt; n &lt; 10⁶</td></tr>
+<tr><td class="k"><code>state.json</code></td><td><code>{"welcomed":"1.0.0"}</code></td><td>first-run flag for the Welcome window</td></tr>
+<tr><td class="k"><code>hc.log</code>, <code>hc.log.1</code></td><td>text</td><td>errors only, 256 KB × 2, opened lazily; file paths reduced to "*.ext" unless <code>RECASTER_DEBUG=1</code></td></tr>
+</tbody></table>
+<p>All JSON writes are atomic (<code>mkstemp</code> + <code>os.replace</code>). The process also <code>chdir</code>s into this folder at start-up.</p>
+<h3>Install locations</h3>
+<p>Setup: <code>%LOCALAPPDATA%\Programs\Recaster</code> (with <code>installed.txt</code> marker) + Start-menu shortcut. Portable: any folder. Bundled tools: <code>bin\ffmpeg.exe</code>, <code>bin\ffprobe.exe</code>, preferred over PATH by <code>common.find_exe</code>.</p>
+</section>
+
+<!-- settings -->
+<section class="chapter" id="settings" data-toc="Settings reference" data-sub="generated from prefs + ui.SETTINGS_TEXT">
+<h2><span class="num">12</span>Settings reference</h2>
+<p>Generated from <code>prefs.DEFAULTS</code>, <code>prefs.LIMITS</code> and the label/tooltip table <code>ui.SETTINGS_TEXT</code> that the Settings dialog itself uses. A unit test fails if a setting is added without documentation.</p>
+<table><thead><tr><th>Key / label</th><th>Default</th><th>Range</th><th>Effect</th><th>Risk</th><th>Recommendation</th></tr></thead><tbody><tr><td><code>hover_enabled</code><br><span class='small muted'>Show the popup when I hold Shift over a file</span></td><td>On</td><td>On / Off</td><td>Turn this off to pause Recaster without quitting it (same as tray &gt; Pause the Shift popup). The right-click menu keeps working.</td><td>None.</td><td>On. Use tray &gt; Pause the Shift popup when you want a break.</td></tr><tr><td><code>thumbnails</code><br><span class='small muted'>Show a small preview for pictures in the popup</span></td><td>On</td><td>On / Off</td><td>JPG, PNG, WEBP and BMP files under 40 MB get a tiny preview, made on this PC. Videos and GIFs never get one and are never opened for a preview.</td><td>To make the preview, the picture file is read as soon as you hover it (only JPG, PNG, WEBP, BMP under 40 MB). Videos and GIFs are never read for a preview.</td><td>On. Turn it off on very slow PCs, or if you often hover untrusted downloads.</td></tr><tr><td><code>notify</code><br><span class='small muted'>Notifications</span></td><td>Smart</td><td>Smart / Always / Never</td><td>Smart: a Windows notification for batches, right-click jobs, or when the popup was already closed.
+Always: after every job. Never: no notifications (the popup still shows the result).</td><td>None.</td><td>Smart.</td></tr><tr><td><code>after_convert</code><br><span class='small muted'>After a successful conversion, the original file</span></td><td>keep</td><td>On / Off</td><td>Keep it (default), or move it to the Recycle Bin so you can still restore it. Only applies to format conversions (for example HEIC to JPG), never to Trim, Compress, Resize or audio extraction, and never if the new file is missing or empty.</td><td>Low. The original goes to the Recycle Bin, not deleted for good, and only after the new file exists. Never applies to Trim, Compress, Resize or audio extraction.</td><td>Keep it.</td></tr><tr><td><code>trim_precise</code><br><span class='small muted'>Trim: frame-accurate cut by default (slower)</span></td><td>Off</td><td>On / Off</td><td>Off: Trim copies the streams, which is instant, but a video cut can start up to a few seconds early (at the previous keyframe).
+On: re-encodes for an exact cut. You can still switch this per trim in the Trim panel.</td><td>None. Precise is slower and re-encodes the video (tiny quality loss).</td><td>Off. Tick Precise in the panel when an exact cut matters.</td></tr><tr><td><code>compress_crf</code><br><span class='small muted'>Compress: quality (CRF, lower = better)</span></td><td>28</td><td>18 to 35</td><td>Used by the Compress action. 18 = near-original quality, big file. 28 (default) = good for sharing. 35 = smallest, visibly softer.</td><td>Very high values (33-35) look visibly soft.</td><td>28 for sharing; 23 if quality matters more than size.</td></tr><tr><td><code>image_workers</code><br><span class='small muted'>Pictures/PDF/documents converted at the same time</span></td><td>up to 4 (number of CPU cores, max 4)</td><td>1 to number of cores (max 8)</td><td>How many image, PDF and Pandoc jobs run in parallel. Higher is faster for big batches but uses more CPU and memory. Office files always run one at a time.</td><td>Higher values use more memory and CPU while a batch runs.</td><td>Leave the default (up to 4). Lower it to 1-2 on older laptops.</td></tr><tr><td><code>video_workers</code><br><span class='small muted'>Videos/audio converted at the same time</span></td><td>1</td><td>1 to 2</td><td>1 is best for most PCs. 2 can be faster on strong CPUs; NVIDIA GPUs limit how many encodes can run at once.</td><td>2 can overload weaker PCs; NVIDIA cards allow only a few encodes at once.</td><td>1.</td></tr></tbody></table>
+<h3>Other options</h3>
+<table><thead><tr><th>Option</th><th>Where</th><th>Default</th><th>What it does</th><th>Risk</th><th>Recommended</th></tr></thead><tbody><tr><td class='k'>Start with Windows</td><td>Tray menu, Welcome window, Setup</td><td>On (Setup), asked on first run (portable)</td><td>Starts Recaster when you sign in, so the Shift popup always works. Stored as one value under HKCU\...\CurrentVersion\Run.</td><td>None. Turning it off just means you start the app yourself.</td><td>On</td></tr><tr><td class='k'>Right-click menu (Convert to…)</td><td>Tray menu, Welcome window</td><td>Off</td><td>Adds a classic &quot;Convert to…&quot; submenu to files&#x27; right-click menu (Windows 11: Show more options). Written under HKCU\Software\Classes\SystemFileAssociations only.</td><td>None. Removable at any time.</td><td>Optional</td></tr><tr><td class='k'>Pause the Shift popup</td><td>Tray menu</td><td>Not paused</td><td>The same switch as &quot;Show the popup when I hold Shift&quot;.</td><td>None.</td><td>-</td></tr><tr><td class='k'>Install document formats (Pandoc)</td><td>Settings</td><td>Not installed</td><td>Asks first, then installs Pandoc with Windows Package Manager (winget) for your user. Adds Markdown, HTML, EPUB, ODT, RTF conversions and PDF → DOCX.</td><td>Downloads ~35 MB from the official winget catalogue (by winget, not by Recaster).</td><td>Only if you need them</td></tr><tr><td class='k'>RECASTER_DEBUG=1</td><td>Environment variable (advanced)</td><td>Not set</td><td>Logs every step, including full file paths, to hc.log.</td><td>The log then contains your file names.</td><td>Only while troubleshooting</td></tr></tbody></table>
+<h3>Command line</h3>
+<table><thead><tr><th>Arguments</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>(none)</code></td><td>start the tray app; if it is already running, show its Welcome window</td></tr>
+<tr><td><code>--welcome</code></td><td>start (if needed) and show the Welcome window (used at the end of Setup)</td></tr>
+<tr><td><code>--convert "&lt;file&gt;" &lt;target&gt;</code></td><td>right-click verb: forward to the running instance or become it</td></tr>
+<tr><td><code>--trim "&lt;file&gt;"</code></td><td>open the trim panel for the file</td></tr>
+<tr><td><code>--quit</code></td><td>ask the running instance to quit and wait ≤ 15 s (Setup / uninstaller)</td></tr>
+<tr><td><code>--cleanup</code></td><td>remove this copy's verbs and Run value (uninstaller)</td></tr>
+</tbody></table>
+</section>
+
+<!-- perf -->
+<section class="chapter" id="perf" data-toc="Performance and memory" data-sub="measured numbers and the design behind them">
+<h2><span class="num">13</span>Performance and memory</h2>
+<table>
+<thead><tr><th>Measurement</th><th>Result</th><th>How / when</th></tr></thead>
+<tbody>
+<tr><td class="k">UIA lookup (Shift → path)</td><td>median ≈ 14 ms</td><td>earlier test report, real Explorer windows, debug log timings</td></tr>
+<tr><td class="k">Lookup result → popup visible</td><td>median ≈ 2.4 ms</td><td>earlier test report (<code>shown … ms after lookup</code> debug line)</td></tr>
+<tr><td class="k"><code>on_hover</code> → popup shown</td><td>median 1.16 ms, p95 1.49 ms</td><td>v1.0.0, 4,020 simulated hovers driving the real <code>tray.App</code> (generated files, 1 in 5 a 4-file selection)</td></tr>
+<tr><td class="k">Memory over 4,020 hovers</td><td>private bytes 65.3 → 69.8 MB (hovers 1,020 → 4,020), flat over the last 2,000</td><td>same run, <code>psutil</code> USS; <code>tracemalloc</code>: no growing Python allocation in app code (&lt; 20 KB of PySide wrappers)</td></tr>
+<tr><td class="k">Idle, from source</td><td>≈ 125 MB working set right after start; 78.6 MB working set / 32.7 MB private after ~10 min idle</td><td>v1.0.0 dev instance (<code>pythonw app.py</code>), 3 threads idle</td></tr>
+<tr><td class="k">Idle, installed exe</td><td>measured during the installer test</td><td>v1.0.0 PyInstaller build, installed by Setup</td></tr>
+<tr><td class="k">Poll cost</td><td>2 Win32 calls every 25 ms</td><td>no allocation unless Shift is down</td></tr>
+</tbody></table>
+<h3>Why it stays light</h3>
+<ul>
+<li>Popup chips come from pools that only grow to the largest count ever needed (≈ 10); <code>show_for</code> re-labels and shows/hides widgets, never creates or deletes them. Badge pixmaps are cached (≤ 64), thumbnails LRU 32.</li>
+<li>Lookup and thumbnail threads keep a single pending request ("latest wins"), so fast mouse movement cannot queue work.</li>
+<li>All caches are bounded: folder cache 16 windows, selection 500 paths, batch 1000 files, error list 5, notes 3.</li>
+<li>Thread pools are created on first use and reused; the Welcome window is created on first display.</li>
+<li>Heavy libraries (Pillow, pypdfium2, pillow-heif, win32com) are imported on first use; PDFium is serialised by a lock (it is not thread-safe).</li>
+<li>Logging is errors-only and the log file is not even opened in an error-free session.</li>
+</ul>
+</section>
+
+<!-- security -->
+<section class="chapter" id="threat" data-toc="Threat model" data-sub="assets, attackers, assumptions">
+<h2><span class="num">14</span>Threat model</h2>
+<div class="grid2">
+<div class="card"><h3 class="h4">Assets</h3><ul><li>The user's files (integrity: never modified or overwritten; confidentiality: never sent anywhere)</li><li>The user's session (no code execution from file contents or IPC)</li><li>Office/other apps' state (never closed, never their settings changed permanently)</li></ul></div>
+<div class="card"><h3 class="h4">Attackers considered</h3><ul><li>A hostile <b>file</b> the user hovers or converts (crafted image/PDF/video/Office doc)</li><li>A hostile <b>file name</b> or folder layout (links, ADS, UNC, odd characters)</li><li>Another <b>local process</b> writing to the pipe or starting Recaster with arguments</li><li>Tampered <b>JSON</b> files in the app-data folder</li></ul></div>
+</div>
+<div class="callout warn"><p><b>Out of scope.</b> Malware already running as the same user (it can do anything Recaster can); administrators; physical access. Per-user installs live in a user-writable folder, so same-user code could replace the binaries; this is inherent to non-admin installs.</p></div>
+<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 760" width="1100" height="760" role="img" aria-labelledby="tb-t tb-d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="tb-t">Trust boundaries and security controls</title>
+  <desc id="tb-d">Recaster runs as the signed-in user with no extra privileges. Data that crosses into the process (file contents, file names from Explorer, IPC messages, JSON settings, registry values) is treated as untrusted, and each crossing has controls. Nothing crosses to the network.</desc>
+  <defs>
+    <marker id="tb-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <style>
+      .trustbound-b1{fill:#f8fafc;stroke:#64748b;stroke-width:2;stroke-dasharray:10 6}
+      .trustbound-b2{fill:#f1f2f4;stroke:#e11d48;stroke-width:2.4;stroke-dasharray:10 6}
+      .trustbound-bt{font-size:14px;font-weight:800}
+      .trustbound-core{fill:#3a3a44;stroke:#1c1c20;stroke-width:2}
+      .trustbound-coret{font-size:16px;font-weight:800;fill:#ffffff}
+      .trustbound-cores{font-size:12px;fill:#e5e7eb}
+      .trustbound-src{fill:#ffffff;stroke:#94a3b8;stroke-width:1.6}
+      .trustbound-srct{font-size:13.5px;font-weight:700;fill:#0f172a}
+      .trustbound-srcs{font-size:12px;fill:#475569}
+      .trustbound-ctl{fill:#ecfdf5;stroke:#10b981;stroke-width:1.4}
+      .trustbound-ctlt{font-size:12px;fill:#065f46}
+      .trustbound-ctlh{font-size:12.5px;font-weight:800;fill:#065f46}
+      .trustbound-f{stroke:#475569;stroke-width:1.7;fill:none}
+      .trustbound-x{stroke:#e11d48;stroke-width:3}
+      .trustbound-net{fill:#fff1f2;stroke:#e11d48;stroke-width:2}
+      .trustbound-nett{font-size:13.5px;font-weight:800;fill:#9f1239}
+      .trustbound-nets{font-size:12px;fill:#881337}
+    </style>
+  </defs>
+  <rect width="1100" height="760" fill="#ffffff"/>
+
+  <!-- boundary: user session -->
+  <rect x="14" y="14" width="1072" height="640" rx="18" class="trustbound-b1"/>
+  <text x="34" y="40" class="trustbound-bt" fill="#334155">TRUST BOUNDARY 1 · your Windows user session (normal user rights, no admin, HKCU only)</text>
+
+  <!-- boundary: process -->
+  <rect x="340" y="200" width="420" height="250" rx="18" class="trustbound-b2"/>
+  <text x="358" y="226" class="trustbound-bt" fill="#be123c">TRUST BOUNDARY 2 · Recaster process</text>
+  <rect x="410" y="250" width="280" height="88" rx="14" class="trustbound-core"/>
+  <text x="550" y="282" text-anchor="middle" class="trustbound-coret">Recaster</text>
+  <text x="550" y="302" text-anchor="middle" class="trustbound-cores">CWD = %LOCALAPPDATA%\Recaster</text>
+  <text x="550" y="320" text-anchor="middle" class="trustbound-cores">DLL search excludes the CWD</text>
+  <rect x="360" y="352" width="380" height="84" rx="10" fill="#ffffff" stroke="#c9cbd3"/>
+  <text x="376" y="374" class="trustbound-srct">In-process parsers (untrusted bytes)</text>
+  <text x="376" y="394" class="trustbound-srcs">Pillow + libheif (pictures), PDFium (PDF).</text>
+  <text x="376" y="412" class="trustbound-srcs">Pixel caps (120 MP; 40 MP per PDF page), page cap 500,</text>
+  <text x="376" y="430" class="trustbound-srcs">PDFium serialised by a lock, password PDFs refused.</text>
+
+  <!-- sources (top) -->
+  <rect x="40" y="70" width="250" height="96" rx="10" class="trustbound-src"/>
+  <text x="56" y="96" class="trustbound-srct">Your files (contents)</text>
+  <text x="56" y="116" class="trustbound-srcs">any picture, video, PDF, Office or</text>
+  <text x="56" y="134" class="trustbound-srcs">document file could be hostile</text>
+  <text x="56" y="152" class="trustbound-srcs">(crafted to exploit a parser)</text>
+
+  <rect x="425" y="70" width="250" height="96" rx="10" class="trustbound-src"/>
+  <text x="441" y="96" class="trustbound-srct">Explorer (UIA + Shell COM)</text>
+  <text x="441" y="116" class="trustbound-srcs">item names, folder paths and</text>
+  <text x="441" y="134" class="trustbound-srcs">selections are just strings that</text>
+  <text x="441" y="152" class="trustbound-srcs">we resolve ourselves on disk</text>
+
+  <rect x="810" y="70" width="250" height="96" rx="10" class="trustbound-src"/>
+  <text x="826" y="96" class="trustbound-srct">Other programs (same user)</text>
+  <text x="826" y="116" class="trustbound-srcs">can write to our pipe, start</text>
+  <text x="826" y="134" class="trustbound-srcs">Recaster.exe with arguments,</text>
+  <text x="826" y="152" class="trustbound-srcs">edit our JSON files</text>
+
+  <!-- helper processes (bottom inside session) -->
+  <rect x="40" y="490" width="250" height="140" rx="10" class="trustbound-src"/>
+  <text x="56" y="516" class="trustbound-srct">FFmpeg / ffprobe, Pandoc</text>
+  <text x="56" y="536" class="trustbound-srcs">separate processes, argument</text>
+  <text x="56" y="554" class="trustbound-srcs">lists (never a shell), no window,</text>
+  <text x="56" y="572" class="trustbound-srcs">absolute exe path (own folder</text>
+  <text x="56" y="590" class="trustbound-srcs">first, never the CWD), killed</text>
+  <text x="56" y="608" class="trustbound-srcs">on cancel / timeout</text>
+
+  <rect x="425" y="490" width="250" height="140" rx="10" class="trustbound-src"/>
+  <text x="441" y="516" class="trustbound-srct">Microsoft Office (COM)</text>
+  <text x="441" y="536" class="trustbound-srcs">private instance per job,</text>
+  <text x="441" y="554" class="trustbound-srcs">macros force-disabled, read-only,</text>
+  <text x="441" y="572" class="trustbound-srcs">no link updates, dummy password,</text>
+  <text x="441" y="590" class="trustbound-srcs">180 s watchdog kills only our PID;</text>
+  <text x="441" y="608" class="trustbound-srcs">your own Office windows untouched</text>
+
+  <rect x="810" y="490" width="250" height="140" rx="10" class="trustbound-src"/>
+  <text x="826" y="516" class="trustbound-srct">Output folder + registry</text>
+  <text x="826" y="536" class="trustbound-srcs">new files only (create-new, never</text>
+  <text x="826" y="554" class="trustbound-srcs">overwrite), same folder as source,</text>
+  <text x="826" y="572" class="trustbound-srcs">allow-listed extensions;</text>
+  <text x="826" y="590" class="trustbound-srcs">HKCU Run + Classes verbs with</text>
+  <text x="826" y="608" class="trustbound-srcs">fully quoted commands</text>
+
+  <!-- arrows into process with controls -->
+  <path d="M165,166 C165,240 260,300 406,300" class="trustbound-f" marker-end="url(#tb-a)"/>
+  <rect x="40" y="186" width="250" height="88" rx="8" class="trustbound-ctl"/>
+  <text x="52" y="204" class="trustbound-ctlh">validate_source()</text>
+  <text x="52" y="222" class="trustbound-ctlt">local drive, regular file, no UNC,</text>
+  <text x="52" y="238" class="trustbound-ctlt">no ADS, no symlink/junction,</text>
+  <text x="52" y="254" class="trustbound-ctlt">real path inside its folder</text>
+  <text x="52" y="270" class="trustbound-ctlt">+ ffmpeg protocol whitelist file,pipe</text>
+
+  <path d="M550,166 V246" class="trustbound-f" marker-end="url(#tb-a)"/>
+
+  <path d="M935,166 C935,240 840,300 694,300" class="trustbound-f" marker-end="url(#tb-a)"/>
+  <rect x="810" y="186" width="250" height="88" rx="8" class="trustbound-ctl"/>
+  <text x="822" y="204" class="trustbound-ctlh">IPC + command line + JSON</text>
+  <text x="822" y="222" class="trustbound-ctlt">pipe DACL (user+SYSTEM), 8 KB cap,</text>
+  <text x="822" y="238" class="trustbound-ctlt">exact-key schema, path validated,</text>
+  <text x="822" y="254" class="trustbound-ctlt">target on allow-list; settings</text>
+  <text x="822" y="270" class="trustbound-ctlt">type- and range-checked on load</text>
+
+  <path d="M380,450 C300,458 200,462 165,486" class="trustbound-f" marker-end="url(#tb-a)"/>
+  <path d="M550,452 V486" class="trustbound-f" marker-end="url(#tb-a)"/>
+  <path d="M720,450 C800,458 900,462 935,486" class="trustbound-f" marker-end="url(#tb-a)"/>
+
+  <!-- network -->
+  <rect x="300" y="676" width="500" height="70" rx="35" class="trustbound-net"/>
+  <text x="550" y="704" text-anchor="middle" class="trustbound-nett">Network / other users / other PCs</text>
+  <text x="550" y="726" text-anchor="middle" class="trustbound-nets">no sockets, no telemetry, no updates check; remote pipe clients rejected</text>
+  <line x1="550" y1="654" x2="550" y2="676" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 3"/>
+  <line x1="538" y1="658" x2="562" y2="672" class="trustbound-x"/><line x1="562" y1="658" x2="538" y2="672" class="trustbound-x"/>
+</svg><figcaption><b>Figure 6 · Trust boundaries and controls.</b></figcaption></figure>
+</section>
+<section class="chapter" id="controls" data-toc="Security controls" data-sub="each one traced to the code">
+<h2><span class="num">15</span>Security controls</h2>
+<table>
+<thead><tr><th style="width:24%">Control</th><th>Implementation (verified in source)</th></tr></thead>
+<tbody>
+<tr><td class="k">Process hardening</td><td><code>common.harden_process</code>: <code>SetDllDirectoryW("")</code> removes the CWD from DLL search; <code>chdir</code> to the app-data folder (Explorer starts verbs in the file's folder).</td></tr>
+<tr><td class="k">Executable lookup</td><td><code>common.find_exe</code>: own folder, <code>bin\</code>, absolute PATH entries, known install dirs; the CWD is never searched (unlike <code>shutil.which</code>).</td></tr>
+<tr><td class="k">Subprocesses</td><td>argument lists only, never <code>shell=True</code>; <code>stdin=DEVNULL</code>, <code>CREATE_NO_WINDOW</code>, <code>cwd</code> = the tool's folder; stderr to a temp file; timeouts (ffmpeg 3600 s, pandoc 600 s, probe 60 s).</td></tr>
+<tr><td class="k">Input validation</td><td><code>engine.validate_source</code>: str, 3–32000 chars, no NUL; no UNC/<code>//</code>; absolute; drive-letter path, no <code>:</code> after it (ADS); drive type removable/fixed/RAM; <code>lstat</code> regular file; reparse points rejected except cloud/dedup tags; real path must stay in its folder.</td></tr>
+<tr><td class="k">Allow-list</td><td><code>engine.is_allowed</code> used by popup, <code>valid_msg</code>, <code>Prefs</code> and <code>convert()</code>. Output extensions must match <code>^[a-z0-9]{1,5}$</code>.</td></tr>
+<tr><td class="k">Outputs</td><td><code>reserve_output</code>: <code>O_CREAT|O_EXCL</code>, same folder enforced, stem ≤ 150 chars; partial outputs deleted on error/cancel.</td></tr>
+<tr><td class="k">FFmpeg</td><td><code>-protocol_whitelist file,pipe</code> (ffprobe: <code>file</code>), <code>-nostdin</code>; demuxers hls, concat, ffconcat, dash, tee, image2(pipe), lavfi, sdp, rtsp, applehttp refused after probing.</td></tr>
+<tr><td class="k">Pictures</td><td><code>Image.MAX_IMAGE_PIXELS</code> = 120 MP, decompression bombs → "Image too large"; thumbnails only for JPG/PNG/WEBP/BMP ≤ 40 MB and ≤ 80 MP, draft-mode decode.</td></tr>
+<tr><td class="k">PDF</td><td>≤ 40 MP per rendered page (DPI lowered), ≤ 500 pages, password PDFs refused, PDFium calls serialised by a lock.</td></tr>
+<tr><td class="k">Office</td><td><code>DispatchEx</code> private instance; <code>AutomationSecurity = 3</code> (macros force-disabled); read-only open, not added to MRU; <code>UpdateLinksAtOpen</code> off and restored; alerts off; dummy password so protected files fail; 180 s watchdog kills only our PID (Word found by unique caption, Excel by HWND, PowerPoint by new PID; a shared PowerPoint is never quit or killed).</td></tr>
+<tr><td class="k">Pandoc</td><td>always <code>--sandbox</code>; <code>--</code> before the input path.</td></tr>
+<tr><td class="k">IPC</td><td>pipe name <code>Recaster-</code> + SHA-256(user SID)[:16]; DACL: user + SYSTEM; <code>PIPE_REJECT_REMOTE_CLIENTS</code>; <code>FILE_FLAG_FIRST_PIPE_INSTANCE</code>; inbound only; 8 KB cap; 2 s read timeout; client uses <code>SECURITY_IDENTIFICATION</code>; JSON object with exact key sets; re-validated on the main thread.</td></tr>
+<tr><td class="k">Registry</td><td>HKCU only; fully quoted commands; menu items only from the allow-list; uninstall removes verbs and Run value that point at that copy.</td></tr>
+<tr><td class="k">Persistence</td><td>JSON type/range checked on load, bounded, atomic writes.</td></tr>
+<tr><td class="k">Privacy</td><td>no network code; logs errors only without paths; <code>open_url</code> accepts only <code>https://</code>.</td></tr>
+<tr><td class="k">Keyboard</td><td>only <code>VK_SHIFT</code> and <code>VK_ESCAPE</code> are read; no hooks, no key logging.</td></tr>
+</tbody></table>
+<h3>Residual risks</h3>
+<ul>
+<li>Parsers run with the user's rights: Pillow/libheif/PDFium in-process, FFmpeg/Pandoc out-of-process but not sandboxed. Keep dependencies updated; consider turning off thumbnails if you often hover untrusted downloads (thumbnails decode on hover).</li>
+<li>Office conversions rely on Office's own hardening.</li>
+<li>Binaries are not code-signed (see chapter 16).</li>
+</ul>
+</section>
+
+<!-- build -->
+<section class="chapter" id="build" data-toc="Build, packaging and release" data-sub="PyInstaller, Inno Setup, checksums, CI">
+<h2><span class="num">16</span>Build, packaging and release</h2>
+<pre><code>python -m pip install -r requirements-dev.txt     # pinned versions
+python -m pytest -q                               # pure-logic tests
+python tools\build_docs.py                        # optional: regenerate the guides (needs Edge or Chrome)
+build.bat C:\path\to\ffmpeg\bin                   # or: set HC_FFMPEG_DIR=... &amp; build.bat</code></pre>
+<ol class="steps">
+<li><b>PyInstaller one-folder, windowed</b> build with a version resource; unused Qt modules are excluded and pruned (QML, Quick, PDF, Network, WebEngine, translations).</li>
+<li><b><code>tools\release.py</code></b> copies the guides (PDF + offline HTML), <code>LICENSE</code>, <code>THIRD_PARTY_NOTICES.md</code>, <code>licenses\</code> and FFmpeg (into <code>bin\</code>, with its licence and a BUILD-INFO file derived from <code>ffmpeg -version</code>). Nothing is downloaded.</li>
+<li><b>Privacy check</b>: every built file, including the zlib-compressed Python archive inside the exe, is scanned for the build machine's user name and profile path; the build fails on a hit.</li>
+<li><b>Outputs</b> in <code>dist\release\</code>: <code>Recaster-Setup.exe</code> (Inno Setup, per-user), <code>Recaster-portable.zip</code>, <code>SHA256SUMS.txt</code>.</li>
+</ol>
+<h3>Installer behaviour</h3>
+<ul>
+<li><code>PrivilegesRequired=lowest</code>, installs to <code>%LOCALAPPDATA%\Programs\Recaster</code>; no PATH change; registry writes only under HKCU (Run value if the "Start automatically" task is ticked, plus Inno's own per-user uninstall key).</li>
+<li>Before copying files it runs the installed <code>Recaster.exe --quit</code>; Restart Manager closes anything still holding files.</li>
+<li>Uninstall runs <code>--quit</code> and <code>--cleanup</code>, then removes leftover verbs/Run value that point at the install folder, and asks (default <i>No</i> when silent) whether to delete <code>%LOCALAPPDATA%\Recaster</code>.</li>
+<li>Silent install for IT: <code>Recaster-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /TASKS="autostart"</code>.</li>
+</ul>
+<h3>Unsigned binaries, SmartScreen and checksums</h3>
+<p>Releases are not Authenticode-signed (no certificate). Windows SmartScreen therefore shows "Windows protected your PC" until the file builds reputation; users choose <b>More info → Run anyway</b>. Verify downloads with <code>Get-FileHash .\Recaster-Setup.exe -Algorithm SHA256</code> against <code>SHA256SUMS.txt</code> from the same release.</p>
+<h3>CI</h3>
+<p><code>.github/workflows/release.yml</code> (windows-latest) runs the tests, downloads a pinned FFmpeg build, runs <code>build.bat</code> on a <code>v*</code> tag and attaches the three files to the GitHub release.</p>
+</section>
+
+<!-- licensing -->
+<section class="chapter" id="licensing" data-toc="Licensing">
+<h2><span class="num">17</span>Licensing</h2>
+<p>Recaster's source is <b>MIT</b>. Version 1.0.0 replaced PyMuPDF (AGPL-3.0) with <b>pypdfium2</b> (Apache-2.0 / BSD-3-Clause) for PDF → PNG/JPG/TXT and PDF → DOCX text extraction; renders are pixel-identical in size (150 dpi, same page caps) and text extraction matched on test documents. Binary releases bundle components with their own licences:</p>
+<table><thead><tr><th>Component</th><th>Licence</th><th>Note</th></tr></thead><tbody>
+<tr><td class="k">Qt / PySide6</td><td>LGPL-3.0</td><td>one-folder build: DLLs are replaceable (relinking)</td></tr>
+<tr><td class="k">FFmpeg</td><td>GPL-3.0 (gyan.dev essentials build)</td><td>separate executables; licence + source links in <code>licenses\FFmpeg</code></td></tr>
+<tr><td class="k">pillow-heif wheel</td><td>BSD-3 source; binary GPL-2.0 (x265), LGPL-3.0 (libheif, libde265)</td><td>in-process; binary release follows GPL terms for these</td></tr>
+<tr><td class="k">Pillow · pypdfium2/PDFium · pywin32 · comtypes · uiautomation</td><td>MIT-CMU · Apache-2.0/BSD-3 · PSF · MIT · Apache-2.0</td><td>permissive</td></tr>
+<tr><td class="k">PyInstaller bootloader</td><td>GPL-2.0+ with exception</td><td>exception allows any licence</td></tr>
+<tr><td class="k">Pandoc (optional, not bundled)</td><td>GPL-2.0+</td><td>installed by the user via winget</td></tr>
+</tbody></table>
+<p>Details and full texts: <code>THIRD_PARTY_NOTICES.md</code> and <code>licenses\</code>.</p>
+</section>
+
+<!-- extend -->
+<section class="chapter" id="extend" data-toc="Extension guide: adding a format">
+<h2><span class="num">18</span>Extension guide: adding a format</h2>
+<p>Example: accept <b>AVIF</b> pictures as input (Pillow 11+ reads AVIF).</p>
+<ol class="steps">
+<li><b>Format tables</b> in <code>engine.py</code>: add <code>"avif"</code> to <code>IMAGE</code> and to <code>CATS["image"]</code> (badge colour).</li>
+<li><b>Routes</b> in <code>_base_targets()</code>: <code>T["avif"] = ["png", "jpg", "webp", "pdf", "gif"]</code>. Targets must be in the extension regex and handled by the family function.</li>
+<li><b>Engine</b>: for a new family, write <code>conv_xyz(src, ext_out, dst, progress, token)</code>, register any subprocess with <code>token.add_proc</code> (use <code>engine._run</code>), and add a branch in <code>convert()</code> before the generic fallbacks. Pick a pool in <code>pool_for</code>.</li>
+<li><b>Thumbnails</b> (optional): add the extension to <code>ui.THUMB_EXTS</code> only if decoding is cheap and safe.</li>
+<li><b>Tests</b>: add the case to <code>tests/test_routes.py</code>; run <code>pytest</code>.</li>
+<li><b>Docs</b>: <code>python tools\build_docs.py</code> regenerates the routing table. The right-click menu picks up new extensions automatically (<code>shellmenu._exts</code>); users toggle it once to refresh.</li>
+</ol>
+<pre><code>IMAGE = {"jpg", "jpeg", "png", "webp", "bmp", "tiff", "tif", "gif", "heic", "heif", "ico", "avif"}
+...
+T["avif"] = ["png", "jpg", "webp", "pdf", "gif"]</code></pre>
+<h3>Adding a setting</h3>
+<p>Add the key to <code>prefs.DEFAULTS</code> (and <code>LIMITS</code> if numeric), its label and tooltip to <code>ui.SETTINGS_TEXT</code>, the widget to <code>SettingsDialog</code>, and its risk/recommendation to <code>SETTING_DOCS</code> in <code>tools/build_docs.py</code>. <code>tests/test_prefs.py</code> fails until the label exists.</p>
+</section>
+
+<!-- testing -->
+<section class="chapter" id="testing" data-toc="Testing guide">
+<h2><span class="num">19</span>Testing guide</h2>
+<h3>Automated (no GUI, no external tools)</h3>
+<pre><code>python -m pytest -q</code></pre>
+<table><thead><tr><th>File</th><th>Covers</th></tr></thead><tbody>
+<tr><td><code>test_routes.py</code></td><td>routing table, allow-list, labels, categories, pools, output names</td></tr>
+<tr><td><code>test_time.py</code></td><td>trim time parsing/formatting, range validation</td></tr>
+<tr><td><code>test_paths.py</code></td><td><code>validate_source</code> rejections, collision-free output reservation</td></tr>
+<tr><td><code>test_ipc_schema.py</code></td><td><code>valid_msg</code> schema: exact keys, paths, targets, simple commands</td></tr>
+<tr><td><code>test_prefs.py</code></td><td>smart order, sanitising of tampered JSON, settings documentation coverage</td></tr>
+<tr><td><code>test_common.py</code></td><td>quoting, command lines, autostart repair, https-only links, PDF DPI cap, paragraph grouping</td></tr>
+<tr><td><code>test_pdf_engine.py</code></td><td>PDF → PNG/JPG/TXT on a hand-written PDF, multi-page naming, cleanup on failure</td></tr>
+</tbody></table>
+<h3>Manual checklist (generated files only)</h3>
+<ul>
+<li>Hover: picture, video, PDF, Office document; multi-selection of mixed pictures; Desktop; a folder with hidden extensions.</li>
+<li>Cancel a long video job: output removed, toast suppressed. Esc during a job: job continues, toast shown.</li>
+<li>Right-click menu on 20 files: one batch "n/20". Trim from the menu.</li>
+<li>Debug timings: set <code>RECASTER_DEBUG=1</code> and read <code>hc.log</code> (contains paths: delete it afterwards).</li>
+<li>Installer: <code>/VERYSILENT /DIR=… /LOG=…</code>, check files, HKCU Run, Start-menu shortcut; uninstall and verify nothing remains.</li>
+</ul>
+</section>
+
+<!-- limits -->
+<section class="chapter cont" id="limits" data-toc="Known limitations">
+<h2><span class="num">20</span>Known limitations</h2>
+<ul>
+<li>Works in File Explorer and the Desktop only (not Open/Save dialogs or other file managers); some virtual views resolve only the first 400 items.</li>
+<li>Windows only (UIA, COM, named pipes). x64 builds only.</li>
+<li>PDF → DOCX is text-only (Word's PDF import shows an unsuppressible dialog); Office formats need Microsoft Office; document formats need Pandoc.</li>
+<li>Quick trim snaps to keyframes; WhatsApp sizing is single-pass bitrate math with up to 3 retries and refuses videos too long for 16 MB.</li>
+<li>No code signing; SmartScreen warns on first download.</li>
+<li>A source checkout and an installed copy share one per-user instance (mutex + pipe): whichever starts first runs.</li>
+</ul>
+<div class="callout tip"><p>Project, issues and releases: <a href="https://github.com/Aditya-Sh9/Recaster">https://github.com/Aditya-Sh9/Recaster</a>. Security reports: GitHub private vulnerability reporting (see <code>SECURITY.md</code>).</p></div>
+</section>
+</div>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recaster – Friendly guide</title>
+<meta name="author" content="Recaster contributors">
+<meta name="description" content="Everyday guide to Recaster: what it does, how to use it, how to turn it off, and what the settings mean.">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<!-- =============================== COVER =============================== -->
+<div class="cover">
+  <div class="blob" style="width:150mm;height:150mm;right:-50mm;top:-40mm"></div>
+  <div class="blob" style="width:90mm;height:90mm;left:-30mm;bottom:40mm"></div>
+  <div class="band"></div>
+  <div class="inner">
+    <div class="audience">The friendly guide · for everyone</div>
+    <div class="logo">{{SVG:assets/recaster-icon.svg}}</div>
+    <h1>Recaster</h1>
+    <div class="sub">Hold <b>Shift</b> over a file. Pick a format. Done.</div>
+    <div class="pills"><span>Pictures</span><span>Videos</span><span>Music</span><span>PDF</span><span>Word · Excel · PowerPoint</span><span>100% offline</span></div>
+  </div>
+  <div class="art">{{SVG:assets/mock-hover.svg}}</div>
+  <div class="foot"><span>Version {{VERSION}} · Windows 10 and 11</span><span>{{COPYRIGHT}}</span></div>
+</div>
+
+<div class="page-wrap">
+
+<!-- =============================== CONTENTS =============================== -->
+<h2>What's inside</h2>
+<p class="lead">This guide is for everyday use. No technical knowledge needed. Each part is short: jump to what you need.</p>
+{{TOC}}
+
+<div class="callout ok" style="margin-top:7mm">
+  <p><b>The 30-second version.</b> Recaster sits quietly in the corner of your screen (the <i>system tray</i>, next to the clock).
+  When you point at a file in File Explorer or on the Desktop and hold <span class="kbd">Shift</span>, a small dark popup appears
+  with the formats that file can become. Click one: the new file appears next to the old one. Your original is never changed,
+  nothing is uploaded, and it works without internet.</p>
+</div>
+
+<!-- =============================== 1 =============================== -->
+<section class="chapter" id="what" data-toc="What Recaster does" data-sub="with everyday examples">
+<h2><span class="num">1</span>What Recaster does</h2>
+<p class="lead">It changes a file from one type into another, right where the file is, in two clicks.</p>
+
+<div class="grid2">
+  <div class="card"><div class="icon" style="background:#0d9488">📷</div><h3 class="h4">"My phone photos are HEIC and the website wants JPG"</h3>
+    <p>Point at the photo, hold Shift, click <span class="badge b-image">JPG</span>. Select many photos first to do them all at once.</p></div>
+  <div class="card"><div class="icon" style="background:#475569">🎬</div><h3 class="h4">"This video is too big for WhatsApp"</h3>
+    <p>Hold Shift over the video and click <span class="badge b-act">✉ WhatsApp</span>. You get a copy under 16 MB.</p></div>
+  <div class="card"><div class="icon" style="background:#2563eb">📄</div><h3 class="h4">"I need my Word letter as a PDF"</h3>
+    <p>Hold Shift over the <span class="badge b-doc">DOCX</span> and click <span class="badge b-pdf">PDF</span> (needs Microsoft Office installed).</p></div>
+  <div class="card"><div class="icon" style="background:#dc2626">🧾</div><h3 class="h4">"I want the pages of a PDF as pictures"</h3>
+    <p>Click <span class="badge b-image">PNG</span> or <span class="badge b-image">JPG</span>: one picture per page. <span class="badge b-doc">TXT</span> pulls out the text.</p></div>
+  <div class="card"><div class="icon" style="background:#b45309">🎵</div><h3 class="h4">"I only want the sound of this video"</h3>
+    <p>Click <span class="badge b-act">♪ MP3</span>. Or change music between <span class="badge b-audio">MP3</span> <span class="badge b-audio">WAV</span> <span class="badge b-audio">FLAC</span> and more.</p></div>
+  <div class="card"><div class="icon" style="background:#1c1c20">✂</div><h3 class="h4">"Cut the boring first minute"</h3>
+    <p>Click <span class="badge b-act">✂ Trim</span>, choose <i>Cut start</i>, type <code>1:00</code>, press Enter.</p></div>
+</div>
+
+<h3>What kinds of files?</h3>
+<table>
+  <thead><tr><th>Kind</th><th>You can start from</th><th>It can become</th></tr></thead>
+  <tbody>
+    <tr><td><span class="badge b-image">Pictures</span></td><td>JPG, PNG, WEBP, BMP, TIFF, GIF, HEIC, ICO</td><td>JPG, PNG, WEBP, GIF, BMP, ICO, PDF</td></tr>
+    <tr><td><span class="badge b-video">Videos</span></td><td>MP4, MKV, MOV, WEBM, AVI, M4V, FLV, WMV, TS</td><td>MP4, MKV, MOV, WEBM, GIF, MP3, WAV + actions</td></tr>
+    <tr><td><span class="badge b-audio">Music &amp; sound</span></td><td>MP3, WAV, FLAC, OGG, M4A, AAC, OPUS, WMA</td><td>MP3, WAV, FLAC, OGG, M4A, OPUS + Trim</td></tr>
+    <tr><td><span class="badge b-pdf">PDF</span></td><td>PDF</td><td>PNG, JPG (one per page), TXT; DOCX with Pandoc</td></tr>
+    <tr><td><span class="badge b-doc">Office</span></td><td>DOCX, DOC, RTF, ODT, TXT, PPTX, PPT, XLSX, XLS, CSV</td><td>PDF and other Office formats, if Microsoft Office is installed</td></tr>
+    <tr><td><span class="badge b-doc">Documents</span></td><td>Markdown, HTML, EPUB, ODT, RTF, DOCX</td><td>each other, if the free tool Pandoc is installed (optional)</td></tr>
+  </tbody>
+</table>
+<p class="small muted">The popup only ever shows formats that make sense for the file you point at, so you can't pick a wrong one.</p>
+</section>
+
+<!-- =============================== 2 =============================== -->
+<section class="chapter cont" id="not" data-toc="What it does not do">
+<h2><span class="num">2</span>What it does <u>not</u> do</h2>
+<div class="grid2">
+  <div class="callout bad"><p><b>No internet, no uploads.</b> Your files never leave your PC. There is no account, no sign-in, no ads, no tracking.</p></div>
+  <div class="callout bad"><p><b>It never changes your original.</b> It always makes a <i>new</i> file and never overwrites one.</p></div>
+  <div class="callout bad"><p><b>It is not an editor.</b> No cropping, filters, subtitles or page editing. It converts, trims, shrinks and resizes.</p></div>
+  <div class="callout bad"><p><b>It works in File Explorer and on the Desktop only.</b> Not inside other apps, websites, or Open/Save windows.</p></div>
+  <div class="callout bad"><p><b>No password-protected or copy-protected files.</b> They are refused with a short message.</p></div>
+  <div class="callout bad"><p><b>No previews of your videos.</b> It never opens a video to show you a picture of it. Pictures get a tiny preview (you can switch that off).</p></div>
+</div>
+</section>
+
+<!-- =============================== 7 =============================== -->
+<section class="chapter cont" id="safe" data-toc="Is it safe and private?">
+<h2><span class="num">3</span>Is it safe and private?</h2>
+<div class="grid2">
+  <div class="card tint"><h3 class="h4">🔒 Everything stays on your PC</h3><p>Recaster has no internet code at all. The only links it opens are ones you click (like "Check for updates"), and those open in your browser.</p></div>
+  <div class="card tint"><h3 class="h4">👤 No account, no tracking</h3><p>No sign-in, no ads, no statistics. Its log file records only errors, and normally not even file names.</p></div>
+  <div class="card tint"><h3 class="h4">🛡 Careful with your files</h3><p>It reads the original, writes a new file next to it, and never changes or deletes your original. If something fails, the half-made file is removed.</p></div>
+  <div class="card tint"><h3 class="h4">⌨ It only watches Shift and Esc</h3><p>To notice the Shift key it checks just those two keys. It never records what you type.</p></div>
+</div>
+<p class="small muted">Office files are opened in a hidden, private copy of Word/Excel/PowerPoint with macros switched off. Your own open Office windows are never touched.</p>
+</section>
+
+<!-- =============================== 3 =============================== -->
+<section class="chapter" id="start" data-toc="Getting started" data-sub="install, the Welcome window, the tray icon">
+<h2><span class="num">4</span>Getting started</h2>
+<ol class="steps">
+  <li><b>Download</b> <code>Recaster-Setup.exe</code> from the project's Releases page. (Prefer no installer? Take <code>Recaster-portable.zip</code>, unzip it anywhere and double-click <code>Recaster.exe</code>.)</li>
+  <li><b>Double-click it.</b> It installs just for you: no administrator password is needed and nothing is changed for other users. Leave <i>"Start Recaster automatically when I sign in"</i> ticked.</li>
+  <li><b>Read the Welcome window.</b> It shows the three steps, and two switches: <i>Start with Windows</i> and the optional <i>right-click menu</i>. Click <b>Got it</b>.</li>
+  <li><b>Try it.</b> Open any folder, point at a picture, hold <span class="kbd">Shift</span>.</li>
+</ol>
+
+<div class="callout warn">
+  <p><b>"Windows protected your PC"?</b> That blue SmartScreen box appears for new apps that are not <i>code-signed</i> (a paid
+  certificate that small free projects often don't have). Recaster is not signed. If you downloaded it from the official
+  Releases page, click <b>More info</b>, then <b>Run anyway</b>. Careful users can check the file first: see
+  <a href="#faq">"How do I check the download?"</a> in Troubleshooting.</p>
+</div>
+
+<h3>Where is Recaster after that?</h3>
+<p>It has no big window. It lives in the <b>system tray</b>, bottom-right next to the clock. Windows often hides new tray icons
+behind the little <b>^</b> arrow. Right-click the Recaster icon (a square frame with a green arrow) to open its menu.</p>
+<figure class="framed">{{SVG:assets/mock-tray.svg}}<figcaption><b>Finding the tray icon.</b> Drag it out of the ^ area onto the taskbar to keep it in view.</figcaption></figure>
+</section>
+
+<!-- =============================== 4 =============================== -->
+<section class="chapter" id="use" data-toc="How to use it" data-sub="step by step, several files, the right-click menu">
+<h2><span class="num">5</span>How to use it</h2>
+<ol class="steps">
+  <li><b>Point</b> the mouse at a file in File Explorer or on the Desktop.</li>
+  <li><b>Hold <span class="kbd">Shift</span></b>. The popup appears next to the pointer, showing the file's name, its size and a small tile with its type (or a tiny preview for pictures).</li>
+  <li><b>Let go of Shift and move into the popup</b>, then <b>click a format</b> under <i>Convert to</i>, or an action under <i>Actions</i>. Short on time? Press the number shown beside a format instead (<span class="kbd">1</span> to <span class="kbd">9</span>) while the popup is open.</li>
+  <li><b>Watch the bar fill.</b> On long jobs it also says roughly how much time is left. When it's done the popup shows a green tick and how much space you saved (for example 48.2 MB → 11.6 MB). Click <b>Show in folder</b> to see the new file selected, or <b>Open file</b> to try it.</li>
+</ol>
+<figure class="framed">{{SVG:assets/mock-states.svg}}<figcaption><b>The popup's moments:</b> pick, working, done, or could not convert. The popup matches your Windows light or dark theme. Green means progress or success; red means Cancel or a problem.</figcaption></figure>
+
+<h3>Several files at once</h3>
+<p>Select files the normal way (<span class="kbd">Ctrl</span>+click, or drag a box), then hold Shift over <i>one of the selected files</i>.
+The popup says "3 files selected" and only offers formats that all of them support. One click converts them all; the popup counts "2/3".</p>
+<figure class="framed xs">{{SVG:assets/mock-multiselect.svg}}<figcaption><b>Multi-selection:</b> only shared formats are offered.</figcaption></figure>
+
+<div class="keep"><h3>Prefer right-clicking? (optional)</h3>
+<figure class="framed xs">{{SVG:assets/mock-rightclick.svg}}<figcaption><b>Right-click menu:</b> switch it on in the Welcome window or the tray menu.</figcaption></figure></div>
+</section>
+
+<!-- =============================== 5 =============================== -->
+<section class="chapter" id="buttons" data-toc="All the buttons, explained" data-sub="Convert to, Actions, Trim, Cancel, multi-file">
+<h2><span class="num">6</span>All the buttons, explained</h2>
+<table>
+  <thead><tr><th style="width:30%">Button</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><b>Convert to</b> chips<br><span class="badge b-image">JPG</span> <span class="badge b-video">MP4</span> <span class="badge b-pdf">PDF</span>…</td><td>Makes a copy of the file in that format. The small number beside a chip is its keyboard shortcut. Your favourite formats move to the front over time.</td></tr>
+    <tr><td><span class="badge b-act">✂ Trim</span></td><td>Opens the small Trim panel (videos and sound). See below.</td></tr>
+    <tr><td><span class="badge b-act">♪ MP3</span></td><td>Keeps only the sound of a video, as an MP3.</td></tr>
+    <tr><td><span class="badge b-act">⇣ Compress</span></td><td>Makes a smaller MP4 with nearly the same look. How strongly is a setting ("Compress: quality").</td></tr>
+    <tr><td><span class="badge b-act">✉ WhatsApp</span></td><td>Makes an MP4 under 16 MB so it can be sent in chat apps. Long videos get a lower resolution; very long ones (roughly over 20 minutes) can't fit and you'll be told.</td></tr>
+    <tr><td><span class="badge b-act">⤢ Resize ▾</span></td><td>Pick 1080p, 720p or 480p for a smaller-resolution copy. It never makes a video bigger than it is.</td></tr>
+    <tr><td><span class="badge b-act">Cancel</span></td><td>Shown while working. Stops the job (or the whole batch) and deletes the half-made file.</td></tr>
+    <tr><td><span class="badge b-acc">✓ Show in folder</span></td><td>Opens File Explorer with the new file selected. Clicking the notification does the same.</td></tr>
+    <tr><td><span class="badge b-act">Open file</span></td><td>Opens the new file in its usual app. Shown after a single successful conversion.</td></tr>
+    <tr><td><span class="kbd">1</span> … <span class="kbd">9</span></td><td>Picks the format with that number, without the mouse. Works only while the format list is showing.</td></tr>
+    <tr><td><span class="kbd">Esc</span></td><td>Hides the popup. If a job is running it continues in the background, and a notification tells you when it's finished.</td></tr>
+  </tbody>
+</table>
+
+<h3>The Trim panel</h3>
+<figure class="framed">{{SVG:assets/mock-trim.svg}}<figcaption><b>Trim</b> keeps the original and saves "name (trimmed)" beside it. With several files selected, the same cut applies to each.</figcaption></figure>
+<div class="callout tip"><p><b>Why "Precise"?</b> Without it, trimming is instant because the video isn't re-made, but a cut can only begin at certain frames
+(keyframes), so the start may be up to a few seconds early. The popup tells you when that happened. Tick <b>Precise</b> for an exact cut: it takes longer.</p></div>
+</section>
+
+<!-- =============================== 6 =============================== -->
+<section class="chapter" id="where" data-toc="Where your converted files go">
+<h2><span class="num">7</span>Where your converted files go</h2>
+<p class="lead">Always into the <b>same folder</b> as the original, with the same name and the new ending.</p>
+<table>
+  <thead><tr><th>You start with</th><th>You choose</th><th>You get</th></tr></thead>
+  <tbody>
+    <tr><td><code>photo.heic</code></td><td><span class="badge b-image">JPG</span></td><td><code>photo.jpg</code></td></tr>
+    <tr><td><code>photo.jpg</code> (and <code>photo.png</code> already exists)</td><td><span class="badge b-image">PNG</span></td><td><code>photo (1).png</code>: nothing is ever overwritten</td></tr>
+    <tr><td><code>report.pdf</code> with 3 pages</td><td><span class="badge b-image">PNG</span></td><td><code>report.png</code>, <code>report_p2.png</code>, <code>report_p3.png</code></td></tr>
+    <tr><td><code>holiday.mp4</code></td><td><span class="badge b-act">✂ Trim</span></td><td><code>holiday (trimmed).mp4</code></td></tr>
+    <tr><td><code>holiday.mp4</code></td><td><span class="badge b-act">✉ WhatsApp</span> / <span class="badge b-act">⇣ Compress</span></td><td><code>holiday (WhatsApp).mp4</code> / <code>holiday (compressed).mp4</code></td></tr>
+    <tr><td><code>holiday.mp4</code></td><td><span class="badge b-act">⤢ 720p</span></td><td><code>holiday (720p).mp4</code></td></tr>
+  </tbody>
+</table>
+<div class="callout tip"><p><b>Lost it?</b> Click <b>Show in folder</b> in the popup, or click the notification. Files on OneDrive work too; the new file appears in the same OneDrive folder.</p></div>
+</section>
+
+<!-- =============================== 8 =============================== -->
+<section class="chapter" id="off" data-toc="How to turn it off" data-sub="pause, quit, stop it starting, remove it">
+<h2><span class="num">8</span>How to turn it off</h2>
+<p class="lead">From "just for a moment" to "remove everything". All of them start at the tray icon (bottom-right, maybe behind <b>^</b>).</p>
+<div class="grid2">
+  <div class="card"><div class="icon">⏸</div><h3 class="h4">Pause for a while</h3><p>Right-click the tray icon → <b>Pause the Shift popup</b>. Click again to resume. The app keeps running.</p></div>
+  <div class="card"><div class="icon">⏻</div><h3 class="h4">Close it until next sign-in</h3><p>Right-click the tray icon → <b>Quit</b>. To start it again: Start menu → Recaster (portable copy: double-click Recaster.exe).</p></div>
+  <div class="card"><div class="icon">🚀</div><h3 class="h4">Stop it starting with Windows</h3><p>Tray → untick <b>Start with Windows</b>. (Or Windows Settings → Apps → Startup → Recaster → Off.)</p></div>
+  <div class="card"><div class="icon">🖱</div><h3 class="h4">Remove the right-click entry</h3><p>Tray → untick <b>Right-click menu (Convert to…)</b>. It disappears from the menu right away.</p></div>
+</div>
+<h3>Remove Recaster completely</h3>
+<div class="grid2">
+  <div class="card tint"><h3 class="h4">If you used the installer</h3>
+    <ol><li>Windows Settings → <b>Apps</b> → <b>Installed apps</b>.</li><li>Find <b>Recaster</b> → <b>⋯</b> → <b>Uninstall</b>.</li>
+    <li>It closes the app, removes its start-up entry and right-click menu, and asks whether to delete your settings too.</li></ol></div>
+  <div class="card tint"><h3 class="h4">If you used the portable zip</h3>
+    <ol><li>Tray → untick <b>Start with Windows</b> and <b>Right-click menu</b>.</li><li>Tray → <b>Quit</b>.</li>
+    <li>Delete the Recaster folder. Optional: delete <code>%LOCALAPPDATA%\Recaster</code> (settings and log).</li></ol></div>
+</div>
+</section>
+
+<!-- =============================== 9 =============================== -->
+<section class="chapter" id="settings" data-toc="Settings, one by one" data-sub="what each option means and what we recommend">
+<h2><span class="num">9</span>Settings, one by one</h2>
+<p class="lead">Open them from the tray icon → <b>Settings…</b>. Hover any option there to see the same explanation. You can't break anything here.</p>
+{{SETTINGS_CARDS}}
+<h3>Other switches</h3>
+<table>
+  <thead><tr><th>Switch</th><th>Where</th><th>What it does</th><th>Recommended</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Start with Windows</td><td>Tray, Welcome</td><td>Starts Recaster when you sign in, so the Shift popup is always ready.</td><td>On</td></tr>
+    <tr><td class="k">Right-click menu</td><td>Tray, Welcome</td><td>Adds "Convert to…" when you right-click a file.</td><td>Optional</td></tr>
+    <tr><td class="k">Document formats (Pandoc)</td><td>Settings</td><td>Asks first, then installs the free Pandoc tool with Windows' own installer (winget) for Markdown, HTML, EPUB and more.</td><td>Only if you need them</td></tr>
+    <tr><td class="k">Light or dark popup</td><td>Automatic</td><td>The popup follows your Windows theme every time it appears. The Settings and Welcome windows are dark for now.</td><td>-</td></tr>
+    <tr><td class="k">Help / Welcome</td><td>Tray</td><td>Shows the Welcome window again, with links to this guide.</td><td>-</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- =============================== 10 =============================== -->
+<section class="chapter" id="faq" data-toc="Troubleshooting" data-sub="questions people ask">
+<h2><span class="num">10</span>Troubleshooting</h2>
+<div class="faq"><h3 class="h4">The popup doesn't appear</h3><ol>
+  <li>Is Recaster running? Look for the Recaster icon (square frame, green arrow) in the tray (click <b>^</b>). If not, start it from the Start menu (or double-click Recaster.exe).</li>
+  <li>Is it paused? Tray → make sure <b>Pause the Shift popup</b> is unticked.</li>
+  <li>Are you in File Explorer or on the Desktop? It doesn't work inside other apps or Open/Save windows.</li>
+  <li>Is the file a supported type? Folders and unknown types (like .zip or .exe) get no popup.</li></ol></div>
+<div class="faq"><h3 class="h4">I can't find the tray icon</h3><p>Click the <b>^</b> arrow next to the clock. To keep it visible, drag it onto the taskbar, or: Windows Settings → Personalisation → Taskbar → Other system tray icons → Recaster → On.</p></div>
+<div class="faq"><h3 class="h4">Where did my converted file go?</h3><p>Into the same folder as the original (see part 7). Click the notification or <b>Show in folder</b>.</p></div>
+<div class="faq"><h3 class="h4">Word, Excel or PowerPoint formats are missing</h3><p>Those conversions use Microsoft Office on your PC. Without Office installed, only the other formats are shown. Password-protected Office files are refused instead of asking for the password.</p></div>
+<div class="faq"><h3 class="h4">"Windows protected your PC" (SmartScreen)</h3><p>Normal for apps without a paid code-signing certificate. Click <b>More info → Run anyway</b> if you downloaded it from the official Releases page.</p></div>
+<div class="faq"><h3 class="h4">My antivirus complains</h3><p>Apps built with Python packers like Recaster's are sometimes flagged by mistake, and an app that checks the Shift key can look unusual to them. Recaster only checks Shift and Esc and never records typing. Download only from the Releases page, check the file's fingerprint (below), and if you're unsure, report it as a false positive to your antivirus vendor.</p></div>
+<div class="faq"><h3 class="h4">How do I check the download? (optional)</h3><p>Each release lists SHA-256 fingerprints in <code>SHA256SUMS.txt</code>. In the Start menu, open <b>Windows PowerShell</b> and type
+<code>Get-FileHash "$env:USERPROFILE\Downloads\Recaster-Setup.exe"</code>. The long code must match the one in <code>SHA256SUMS.txt</code>.</p></div>
+<div class="faq"><h3 class="h4">It says "Failed"</h3><p>The popup shows the reason (for example "PDF is password protected" or "No audio track"). Nothing is left behind. If it keeps happening, tray → <b>Open log folder</b> and attach <code>hc.log</code> to a bug report.</p></div>
+</section>
+
+<!-- =============================== 11 =============================== -->
+<section class="chapter" id="gloss" data-toc="Cheat sheet and glossary">
+<h2><span class="num">11</span>Cheat sheet and glossary</h2>
+<div class="grid3">
+  <div class="card tint"><h3 class="h4">Keys</h3><ul>
+    <li><span class="kbd">Shift</span> over a file: popup</li>
+    <li><span class="kbd">1</span> to <span class="kbd">9</span>: pick that format</li>
+    <li><span class="kbd">Esc</span>: hide the popup</li>
+    <li>Trim panel: <span class="kbd">Enter</span> trims, <span class="kbd">Esc</span> cancels</li>
+    <li>Welcome window: <span class="kbd">Tab</span> moves, <span class="kbd">Space</span> flips a switch</li></ul></div>
+  <div class="card tint"><h3 class="h4">Tray menu</h3><ul>
+    <li><b>Pause</b> the Shift popup</li><li><b>Start with Windows</b> on/off</li><li><b>Settings…</b>, <b>Help / Welcome…</b></li>
+    <li><b>Guides &amp; about</b>: these guides, licences, updates</li><li><b>Quit</b></li></ul></div>
+  <div class="card tint"><h3 class="h4">Good to know</h3><ul>
+    <li>New files land next to the original</li><li>Nothing is overwritten, ever</li><li>Cancel removes half-made files</li>
+    <li>Works offline, no account</li><li>Settings: <code>%LOCALAPPDATA%\Recaster</code></li></ul></div>
+</div>
+<h3>Glossary</h3>
+<dl class="gloss">
+  <dt>System tray</dt><dd>The small icons next to the clock, bottom-right. Some hide behind the ^ arrow.</dd>
+  <dt>Convert</dt><dd>Make a copy of a file in another format, e.g. HEIC photo → JPG photo.</dd>
+  <dt>Format</dt><dd>The kind of file, shown by the ending of its name: <code>.jpg</code>, <code>.mp4</code>, <code>.pdf</code>…</dd>
+  <dt>Batch</dt><dd>Several files converted in one go.</dd>
+  <dt>Keyframe</dt><dd>A complete picture inside a video. Quick trims can only start on one.</dd>
+  <dt>Resolution (1080p…)</dt><dd>How many lines of picture a video has. Lower = smaller file.</dd>
+  <dt>CRF</dt><dd>A quality number used by Compress. Lower = better quality, bigger file.</dd>
+  <dt>SmartScreen</dt><dd>Windows' warning for apps it hasn't seen often or that aren't code-signed.</dd>
+  <dt>SHA-256</dt><dd>A fingerprint of a file. If even one byte changes, the fingerprint changes.</dd>
+  <dt>Pandoc</dt><dd>A free, optional document converter Recaster can use for Markdown, HTML, EPUB and more.</dd>
+  <dt>FFmpeg</dt><dd>The free video and audio engine Recaster brings along.</dd>
+</dl>
+<div class="callout tip" style="margin-top:6mm"><p><b>Want the details?</b> The <i>Technical guide</i> (tray → Guides &amp; about) explains how everything works inside. Project page: <a href="{{REPO_URL}}">{{REPO_URL}}</a></p></div>
+</section>
+
+</div>
+</body>
+</html>

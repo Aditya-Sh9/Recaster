@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recaster – Technical guide</title>
+<meta name="author" content="Recaster contributors">
+<meta name="description" content="Architecture, data flows, security model, build and extension guide for Recaster.">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<div class="cover">
+  <div class="blob" style="width:150mm;height:150mm;right:-50mm;top:-40mm"></div>
+  <div class="blob" style="width:90mm;height:90mm;left:-30mm;bottom:40mm"></div>
+  <div class="inner">
+    <div class="audience">The technical guide · developers and power users</div>
+    <div class="logo">{{SVG:assets/recaster-icon.svg}}</div>
+    <h1>Recaster internals</h1>
+    <div class="sub">Architecture, data flows, threat model, build and extension guide.</div>
+    <div class="pills"><span>Python 3.10</span><span>PySide6 / Qt 6</span><span>UI Automation</span><span>FFmpeg</span><span>pypdfium2</span><span>Office COM</span><span>MIT</span></div>
+  </div>
+  <div class="art" style="top:120mm">{{SVG:diagrams/dfd-0-context.svg}}</div>
+  <div class="foot"><span>Version {{VERSION}}</span><span>{{COPYRIGHT}}</span></div>
+</div>
+
+<div class="page-wrap">
+<h2>Contents</h2>
+<p class="lead">Every number and every security claim in this guide was checked against the source of version {{VERSION}}. File and function names refer to the repository root.</p>
+{{TOC}}
+
+<!-- 1 -->
+<section class="chapter" id="arch" data-toc="Architecture overview" data-sub="context diagram, stack, design rules">
+<h2><span class="num">1</span>Architecture overview</h2>
+<p>Recaster is a single per-user Windows tray process written in Python 3.10 with a Qt 6 (PySide6) UI. A 25&nbsp;ms timer
+watches the Shift key; when it is held over File Explorer or the Desktop, a background thread asks Explorer through
+UI Automation and Shell COM which file is under the pointer, and the main thread shows a frameless popup listing the
+targets the conversion engine allows for that extension. Conversions run in bounded thread pools and call FFmpeg,
+Pillow, pypdfium2, Microsoft Office (COM) or Pandoc. An optional classic context-menu entry starts short-lived client
+processes that forward jobs to the running instance over a per-user named pipe.</p>
+<figure>{{SVG:diagrams/dfd-0-context.svg}}<figcaption><b>Figure 1 · Level-0 context DFD.</b> One process, local entities only; no network flow exists.</figcaption></figure>
+<div class="grid3">
+  <div class="card tint"><h3 class="h4">Design rules</h3><ul><li>Offline, no telemetry</li><li>Originals are read-only; outputs are new files</li><li>Everything untrusted is validated twice</li></ul></div>
+  <div class="card tint"><h3 class="h4">Hot path stays tiny</h3><ul><li>Poll = two <code>GetAsyncKeyState</code></li><li>Popup widgets pooled, never rebuilt</li><li>Heavy libs imported lazily</li></ul></div>
+  <div class="card tint"><h3 class="h4">Least privilege</h3><ul><li>Normal user, HKCU only</li><li>Arg-list subprocesses, never a shell</li><li>Private Office instance, macros off</li></ul></div>
+</div>
+</section>
+
+<!-- 2 -->
+<section class="chapter" id="modules" data-toc="Module map" data-sub="what lives where">
+<h2><span class="num">2</span>Module map</h2>
+<table>
+<thead><tr><th>Module</th><th>Lines</th><th>Responsibility</th><th>Key objects</th></tr></thead>
+<tbody>
+<tr><td class="k"><code>app.py</code></td><td>159</td><td>Entry point, single-instance mutex, CLI (<code>--convert</code>, <code>--trim</code>, <code>--welcome</code>, <code>--quit</code>, <code>--cleanup</code>), strict message validation</td><td><code>main</code>, <code>valid_msg</code>, <code>client</code></td></tr>
+<tr><td class="k"><code>tray.py</code></td><td>563</td><td>Qt application: tray menu, 25 ms poll, hover handling, job start/progress/done, trim, IPC dispatch, help/welcome</td><td><code>App</code>, <code>Bridge</code> (signals)</td></tr>
+<tr><td class="k"><code>locate.py</code></td><td>318</td><td>"Which file is under (x, y)": UIA hit test, folder path per Explorer window, selection</td><td><code>Locator</code>, <code>LookupWorker</code></td></tr>
+<tr><td class="k"><code>engine.py</code></td><td>1119</td><td>Format tables, allow-list, input validation, output reservation, all conversions, cancellation</td><td><code>targets_for</code>, <code>convert</code>, <code>CancelToken</code></td></tr>
+<tr><td class="k"><code>jobs.py</code></td><td>170</td><td>Batches, bounded pools (light/media/office), progress throttling, cancel</td><td><code>JobManager</code>, <code>Batch</code></td></tr>
+<tr><td class="k"><code>hotkeys.py</code></td><td>49</td><td>Shift+1..9 quick picks: <code>RegisterHotKey</code> only while the pick list is showing, released in every other state</td><td><code>PickKeys</code></td></tr>
+<tr><td class="k"><code>ipc.py</code></td><td>187</td><td>Per-user named pipe server/client with DACL, size cap and timeouts</td><td><code>Server</code>, <code>send</code></td></tr>
+<tr><td class="k"><code>ui.py</code></td><td>809</td><td>Popup, trim panel, settings dialog (+ the settings text table), icons, thumbnails</td><td><code>Popup</code>, <code>TrimPanel</code>, <code>SettingsDialog</code>, <code>SETTINGS_TEXT</code></td></tr>
+<tr><td class="k"><code>welcome.py</code></td><td>372</td><td>First-run / help window (imported only when shown)</td><td><code>Welcome</code>, <code>Switch</code></td></tr>
+<tr><td class="k"><code>shellmenu.py</code></td><td>132</td><td>HKCU "Convert to…" cascading verbs: install / uninstall / up-to-date check</td><td><code>install</code>, <code>uninstall</code></td></tr>
+<tr><td class="k"><code>prefs.py</code></td><td>77</td><td>Settings + smart chip order, sanitised on load, atomic writes</td><td><code>Prefs</code>, <code>DEFAULTS</code>, <code>LIMITS</code></td></tr>
+<tr><td class="k"><code>common.py</code></td><td>262</td><td>Paths, logging, safe exe lookup, command lines, autostart, state, docs/links, JSON I/O</td><td><code>find_exe</code>, <code>command_line</code>, <code>repair_autostart</code></td></tr>
+<tr><td class="k"><code>tools/</code></td><td></td><td>Docs build (tables generated from code), mock-up drawing, release packaging</td><td><code>build_docs.py</code>, <code>release.py</code></td></tr>
+</tbody></table>
+<h3>Import discipline</h3>
+<p><code>common.py</code> and <code>app.py</code> import only the standard library, so a right-click client process starts quickly.
+<code>engine.py</code> imports Pillow, pillow-heif, pypdfium2 and win32com lazily inside the functions that need them.
+<code>welcome.py</code> is imported on first display. No module imports a networking library (verified by grep for
+<code>socket</code>, <code>urllib</code>, <code>http</code>, <code>requests</code>, <code>ssl</code>, <code>QtNetwork</code>); the only outward
+actions are <code>webbrowser.open</code> for fixed <code>https://</code> project links and <code>os.startfile</code> for the bundled guides.</p>
+</section>
+
+<!-- 3 -->
+<section class="chapter wide" id="threads" data-toc="Processes, threads and the Level-1 DFD">
+<h2><span class="num">3</span>Processes, threads and the Level-1 DFD</h2>
+<figure>{{SVG:diagrams/dfd-1-processes.svg}}<figcaption><b>Figure 2 · Level-1 DFD.</b> Processes 1.0–8.0, data stores D1–D7. Gane–Sarson notation: rounded boxes are processes, open boxes data stores, shadowed boxes external entities.</figcaption></figure>
+</section>
+<section class="chapter" id="threads2" data-toc="Thread model">
+<h2><span class="num">4</span>Thread model</h2>
+<table>
+<thead><tr><th>Thread / process</th><th>Created by</th><th>Lifetime</th><th>Does</th></tr></thead>
+<tbody>
+<tr><td class="k">Qt main thread</td><td><code>App.__init__</code></td><td>process</td><td>poll timer, all widgets, job bookkeeping via queued signals</td></tr>
+<tr><td class="k"><code>lookup</code></td><td><code>LookupWorker</code></td><td>process</td><td>owns the COM apartment with the UIA objects; latest request wins</td></tr>
+<tr><td class="k"><code>ipc</code></td><td><code>ipc.Server</code></td><td>process</td><td>overlapped pipe accept/read, one client at a time</td></tr>
+<tr><td class="k"><code>thumbs</code></td><td><code>Thumbs.request</code></td><td>lazy, then process</td><td>Pillow thumbnails, newest request wins, LRU 32</td></tr>
+<tr><td class="k"><code>warm</code></td><td><code>App.__init__</code></td><td>seconds</td><td>NVENC probe, autostart repair, right-click verb refresh</td></tr>
+<tr><td class="k"><code>job-light-*</code></td><td><code>JobManager</code></td><td>lazy, reused</td><td>pictures / PDF / Pandoc, up to min(4, cores)</td></tr>
+<tr><td class="k"><code>job-media-*</code></td><td><code>JobManager</code></td><td>lazy, reused</td><td>FFmpeg jobs, 1–2 workers</td></tr>
+<tr><td class="k"><code>job-office-0</code></td><td><code>JobManager</code></td><td>lazy, reused</td><td>one private Office instance at a time; 180 s watchdog timer per job</td></tr>
+<tr><td class="k">ffmpeg / ffprobe / pandoc</td><td><code>engine._run</code>, <code>probe</code></td><td>per job</td><td>child processes, no window, killed on cancel / timeout</td></tr>
+<tr><td class="k">WINWORD / EXCEL / POWERPNT</td><td><code>DispatchEx</code></td><td>per job</td><td>out-of-process COM servers; only our PID is ever killed</td></tr>
+<tr><td class="k">client processes</td><td>Explorer (right-click)</td><td>milliseconds</td><td>validate, forward over the pipe, exit</td></tr>
+</tbody></table>
+<p>Worker callbacks never touch widgets: <code>JobManager</code> calls <code>Bridge.progress.emit</code>/<code>done.emit</code>, which Qt delivers on the main thread (queued connection). Progress is throttled to one emit per 100 ms per batch.</p>
+</section>
+
+<!-- 5 -->
+<section class="chapter wide" id="hover" data-toc="Hover pipeline" data-sub="Shift poll → UIA lookup → path → popup">
+<h2><span class="num">5</span>Hover pipeline</h2>
+<figure>{{SVG:diagrams/seq-hover.svg}}<figcaption><b>Figure 3 · Hover-to-popup sequence.</b> Median timings: see chapter 10.</figcaption></figure>
+</section>
+<section class="chapter cont" id="hover2" data-toc="Hover pipeline details">
+<h2><span class="num">6</span>Hover pipeline details</h2>
+<ol class="steps">
+<li><b>Poll (tray.App.poll, 25 ms).</b> Two <code>GetAsyncKeyState</code> calls (Shift, Esc). A lookup is submitted when Shift goes down, or when the pointer moved ≥ 5 px while Shift is held, and not while the popup is busy, a resize menu is open, the trim panel is visible, or the pointer is over the popup.</li>
+<li><b>Root window.</b> <code>WindowFromPoint</code> + <code>GetAncestor(GA_ROOT)</code>; only <code>CabinetWClass</code>, <code>ExploreWClass</code>, <code>Progman</code>, <code>WorkerW</code> continue.</li>
+<li><b>UIA hit test.</b> A raw <code>IUIAutomation</code> with a <code>CacheRequest</code> (rect, control type, name, class) makes each hop one cross-process call. Up to four parents are walked to a ListItem/DataItem; in gaps the container's items are fetched in one <code>FindAllBuildCache</code> and hit-tested with 8 px tolerance.</li>
+<li><b>Folder.</b> <code>Shell.Application.Windows()</code> gives the folder of the window/tab; cached per (HWND, window title) in an LRU of 16. Desktop uses the user and public desktop folders. Virtual folders (Home, Gallery, search) ask the view for the item's real path (max 400 items).</li>
+<li><b>Name → path.</b> <code>stat</code> on <i>folder\name</i>; if extensions are hidden, <code>scandir</code> matches the stem. A miss triggers one cache refresh.</li>
+<li><b>Selection.</b> One <code>SelectedItems().Count</code>; with ≥ 2, up to 500 paths are read and cached by (HWND, count, first, last) and only used if the hovered file is part of it.</li>
+<li><b>Show.</b> Back on the main thread: drop if the pointer moved &gt; 60 px; intersect targets/actions over the selection; order by pick counts; <code>Popup.show_for</code> reuses pooled chips, places the frame near the cursor and runs a 175 ms fade and 4 px settle. Pictures request an async thumbnail; videos are never opened.</li>
+</ol>
+<div class="callout tip"><p><b>Quick picks, theme, Recycle Bin.</b> Number keys are registered as hot keys only while the pick list is up (no keyboard hook, nothing is recorded). The popup reads the Windows light/dark setting each time it shows (<code>ui.THEMES</code>). With <code>after_convert = recycle</code>, <code>engine.recycle_original</code> sends the source to the Recycle Bin only after a non-empty, different output exists, and never for actions such as Trim or Compress.</p></div>
+<div class="callout tip"><p><b>Failure handling.</b> Any exception in the lookup thread is logged and the COM objects are rebuilt on the next request (e.g. after Explorer restarts). A result for a stale position is dropped.</p></div>
+</section>
+
+<!-- 7 -->
+<section class="chapter" id="engine" data-toc="Conversion engine and routing table" data-sub="generated from engine.targets_for">
+<h2><span class="num">7</span>Conversion engine and routing table</h2>
+<p>The table below is generated by <code>tools/build_docs.py</code> from <code>engine._base_targets()</code> and <code>engine.targets_for()</code> with Office and Pandoc switched on and off, so it always matches the code. Every route is also an allow-list: <code>engine.is_allowed(ext, target)</code> is checked by the popup, the IPC handler and <code>convert()</code> itself.</p>
+{{ROUTES_TABLE}}
+<h3>Video and audio actions</h3>
+{{ACTIONS_TABLE}}
+</section>
+<section class="chapter wide" id="pipeline" data-toc="Conversion pipeline per engine family">
+<h2><span class="num">8</span>Conversion pipeline per engine family</h2>
+<figure>{{SVG:diagrams/pipeline-engines.svg}}<figcaption><b>Figure 4 · Pipeline.</b> Common checks, five families, verification and cleanup.</figcaption></figure>
+</section>
+<section class="chapter" id="jobs" data-toc="Jobs, batches and cancel">
+<h2><span class="num">9</span>Jobs, batches and cancel</h2>
+<ul>
+<li><b>Batch</b> = list of <code>(src, target, opts)</code> sharing one <code>CancelToken</code>, capped at <code>MAX_BATCH = 1000</code>. Each item is submitted to the pool chosen by <code>engine.pool_for</code>.</li>
+<li><b>Cancel</b> sets the token, kills every registered <code>Popen</code> and Office PID, and cancels not-yet-started futures (counted as cancelled). A process registered after cancel is killed immediately.</li>
+<li><b>Cleanup.</b> <code>convert()</code> deletes every file it created (retrying 10 × 0.2 s while a killed process releases its handle); Office temp files that appeared during a killed Office job are removed, never pre-existing ones.</li>
+<li><b>Outputs</b> are reserved first with <code>O_CREAT|O_EXCL</code> ("name.ext", "name (1).ext", … up to 9999), so two jobs can never write the same file and nothing is overwritten.</li>
+<li><b>Quit</b> (tray, installer <code>--quit</code>) cancels all batches and waits for the pools.</li>
+<li><b>Notifications:</b> <i>smart</i> = batches, right-click jobs, or popup already hidden; a user cancel never produces a toast.</li>
+</ul>
+</section>
+
+<!-- IPC -->
+<section class="chapter wide" id="ipc" data-toc="Right-click menu, IPC and batching">
+<h2><span class="num">10</span>Right-click menu, IPC and batching</h2>
+<figure>{{SVG:diagrams/flow-rightclick-ipc.svg}}<figcaption><b>Figure 5 · Right-click → IPC → batch.</b></figcaption></figure>
+</section>
+<section class="chapter" id="reg" data-toc="Registry layout and persistence" data-sub="files, formats, locations">
+<h2><span class="num">11</span>Registry layout and persistence</h2>
+<h3>Registry (HKEY_CURRENT_USER only)</h3>
+<pre><code>HKCU\Software\Classes\SystemFileAssociations\.mp4\shell\Recaster
+    MUIVerb = "Convert to…"   SubCommands = ""   MultiSelectModel = "Player"   Icon = "&lt;exe&gt;"
+    shell\00mkv            MUIVerb = "MKV"
+        command            (default) = "&lt;exe&gt;" --convert "%1" mkv
+    shell\06a_audio       MUIVerb = "MP3 audio"   CommandFlags = 0x20 (separator before)
+    shell\99trim           MUIVerb = "Trim…"
+        command            (default) = "&lt;exe&gt;" --trim "%1"
+HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    Recaster = "&lt;exe&gt;"                      (only when Start with Windows is on)
+HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F3B2A41-…}_is1   (Setup only)</code></pre>
+<p>When running from source, <code>&lt;exe&gt;</code> is <code>"…\pythonw.exe" "…\app.py"</code>. Every argument is quoted by <code>common.quote_arg</code> (arguments containing <code>"</code> or NUL are rejected). The menu is refreshed at start-up if it points at another launcher; the Run value is repaired only if its target no longer exists (moved portable folder) and is never switched on by itself.</p>
+<h3>Files in %LOCALAPPDATA%\Recaster</h3>
+<table>
+<thead><tr><th>File</th><th>Format</th><th>Content / bounds</th></tr></thead>
+<tbody>
+<tr><td class="k"><code>settings.json</code></td><td>JSON object</td><td>the seven settings below; unknown keys, wrong types and out-of-range values are ignored/clamped on load</td></tr>
+<tr><td class="k"><code>prefs.json</code></td><td><code>{"v":1,"counts":{ext:{target:n}}}</code></td><td>pick counts; only allow-listed (ext, target) pairs, 0 &lt; n &lt; 10⁶</td></tr>
+<tr><td class="k"><code>state.json</code></td><td><code>{"welcomed":"1.0.0"}</code></td><td>first-run flag for the Welcome window</td></tr>
+<tr><td class="k"><code>hc.log</code>, <code>hc.log.1</code></td><td>text</td><td>errors only, 256 KB × 2, opened lazily; file paths reduced to "*.ext" unless <code>RECASTER_DEBUG=1</code></td></tr>
+</tbody></table>
+<p>All JSON writes are atomic (<code>mkstemp</code> + <code>os.replace</code>). The process also <code>chdir</code>s into this folder at start-up.</p>
+<h3>Install locations</h3>
+<p>Setup: <code>%LOCALAPPDATA%\Programs\Recaster</code> (with <code>installed.txt</code> marker) + Start-menu shortcut. Portable: any folder. Bundled tools: <code>bin\ffmpeg.exe</code>, <code>bin\ffprobe.exe</code>, preferred over PATH by <code>common.find_exe</code>.</p>
+</section>
+
+<!-- settings -->
+<section class="chapter" id="settings" data-toc="Settings reference" data-sub="generated from prefs + ui.SETTINGS_TEXT">
+<h2><span class="num">12</span>Settings reference</h2>
+<p>Generated from <code>prefs.DEFAULTS</code>, <code>prefs.LIMITS</code> and the label/tooltip table <code>ui.SETTINGS_TEXT</code> that the Settings dialog itself uses. A unit test fails if a setting is added without documentation.</p>
+{{SETTINGS_TABLE}}
+<h3>Other options</h3>
+{{OTHER_SETTINGS}}
+<h3>Command line</h3>
+<table><thead><tr><th>Arguments</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>(none)</code></td><td>start the tray app; if it is already running, show its Welcome window</td></tr>
+<tr><td><code>--welcome</code></td><td>start (if needed) and show the Welcome window (used at the end of Setup)</td></tr>
+<tr><td><code>--convert "&lt;file&gt;" &lt;target&gt;</code></td><td>right-click verb: forward to the running instance or become it</td></tr>
+<tr><td><code>--trim "&lt;file&gt;"</code></td><td>open the trim panel for the file</td></tr>
+<tr><td><code>--quit</code></td><td>ask the running instance to quit and wait ≤ 15 s (Setup / uninstaller)</td></tr>
+<tr><td><code>--cleanup</code></td><td>remove this copy's verbs and Run value (uninstaller)</td></tr>
+</tbody></table>
+</section>
+
+<!-- perf -->
+<section class="chapter" id="perf" data-toc="Performance and memory" data-sub="measured numbers and the design behind them">
+<h2><span class="num">13</span>Performance and memory</h2>
+<table>
+<thead><tr><th>Measurement</th><th>Result</th><th>How / when</th></tr></thead>
+<tbody>
+<tr><td class="k">UIA lookup (Shift → path)</td><td>median ≈ 14 ms</td><td>earlier test report, real Explorer windows, debug log timings</td></tr>
+<tr><td class="k">Lookup result → popup visible</td><td>median ≈ 2.4 ms</td><td>earlier test report (<code>shown … ms after lookup</code> debug line)</td></tr>
+<tr><td class="k"><code>on_hover</code> → popup shown</td><td>median 1.16 ms, p95 1.49 ms</td><td>v1.0.0, 4,020 simulated hovers driving the real <code>tray.App</code> (generated files, 1 in 5 a 4-file selection)</td></tr>
+<tr><td class="k">Memory over 4,020 hovers</td><td>private bytes 65.3 → 69.8 MB (hovers 1,020 → 4,020), flat over the last 2,000</td><td>same run, <code>psutil</code> USS; <code>tracemalloc</code>: no growing Python allocation in app code (&lt; 20 KB of PySide wrappers)</td></tr>
+<tr><td class="k">Idle, from source</td><td>≈ 125 MB working set right after start; 78.6 MB working set / 32.7 MB private after ~10 min idle</td><td>v1.0.0 dev instance (<code>pythonw app.py</code>), 3 threads idle</td></tr>
+<tr><td class="k">Idle, installed exe</td><td>{{EXE_RSS}}</td><td>v1.0.0 PyInstaller build, installed by Setup</td></tr>
+<tr><td class="k">Poll cost</td><td>2 Win32 calls every 25 ms</td><td>no allocation unless Shift is down</td></tr>
+</tbody></table>
+<h3>Why it stays light</h3>
+<ul>
+<li>Popup chips come from pools that only grow to the largest count ever needed (≈ 10); <code>show_for</code> re-labels and shows/hides widgets, never creates or deletes them. Badge pixmaps are cached (≤ 64), thumbnails LRU 32.</li>
+<li>Lookup and thumbnail threads keep a single pending request ("latest wins"), so fast mouse movement cannot queue work.</li>
+<li>All caches are bounded: folder cache 16 windows, selection 500 paths, batch 1000 files, error list 5, notes 3.</li>
+<li>Thread pools are created on first use and reused; the Welcome window is created on first display.</li>
+<li>Heavy libraries (Pillow, pypdfium2, pillow-heif, win32com) are imported on first use; PDFium is serialised by a lock (it is not thread-safe).</li>
+<li>Logging is errors-only and the log file is not even opened in an error-free session.</li>
+</ul>
+</section>
+
+<!-- security -->
+<section class="chapter" id="threat" data-toc="Threat model" data-sub="assets, attackers, assumptions">
+<h2><span class="num">14</span>Threat model</h2>
+<div class="grid2">
+<div class="card"><h3 class="h4">Assets</h3><ul><li>The user's files (integrity: never modified or overwritten; confidentiality: never sent anywhere)</li><li>The user's session (no code execution from file contents or IPC)</li><li>Office/other apps' state (never closed, never their settings changed permanently)</li></ul></div>
+<div class="card"><h3 class="h4">Attackers considered</h3><ul><li>A hostile <b>file</b> the user hovers or converts (crafted image/PDF/video/Office doc)</li><li>A hostile <b>file name</b> or folder layout (links, ADS, UNC, odd characters)</li><li>Another <b>local process</b> writing to the pipe or starting Recaster with arguments</li><li>Tampered <b>JSON</b> files in the app-data folder</li></ul></div>
+</div>
+<div class="callout warn"><p><b>Out of scope.</b> Malware already running as the same user (it can do anything Recaster can); administrators; physical access. Per-user installs live in a user-writable folder, so same-user code could replace the binaries; this is inherent to non-admin installs.</p></div>
+<figure>{{SVG:diagrams/trust-boundaries.svg}}<figcaption><b>Figure 6 · Trust boundaries and controls.</b></figcaption></figure>
+</section>
+<section class="chapter" id="controls" data-toc="Security controls" data-sub="each one traced to the code">
+<h2><span class="num">15</span>Security controls</h2>
+<table>
+<thead><tr><th style="width:24%">Control</th><th>Implementation (verified in source)</th></tr></thead>
+<tbody>
+<tr><td class="k">Process hardening</td><td><code>common.harden_process</code>: <code>SetDllDirectoryW("")</code> removes the CWD from DLL search; <code>chdir</code> to the app-data folder (Explorer starts verbs in the file's folder).</td></tr>
+<tr><td class="k">Executable lookup</td><td><code>common.find_exe</code>: own folder, <code>bin\</code>, absolute PATH entries, known install dirs; the CWD is never searched (unlike <code>shutil.which</code>).</td></tr>
+<tr><td class="k">Subprocesses</td><td>argument lists only, never <code>shell=True</code>; <code>stdin=DEVNULL</code>, <code>CREATE_NO_WINDOW</code>, <code>cwd</code> = the tool's folder; stderr to a temp file; timeouts (ffmpeg 3600 s, pandoc 600 s, probe 60 s).</td></tr>
+<tr><td class="k">Input validation</td><td><code>engine.validate_source</code>: str, 3–32000 chars, no NUL; no UNC/<code>//</code>; absolute; drive-letter path, no <code>:</code> after it (ADS); drive type removable/fixed/RAM; <code>lstat</code> regular file; reparse points rejected except cloud/dedup tags; real path must stay in its folder.</td></tr>
+<tr><td class="k">Allow-list</td><td><code>engine.is_allowed</code> used by popup, <code>valid_msg</code>, <code>Prefs</code> and <code>convert()</code>. Output extensions must match <code>^[a-z0-9]{1,5}$</code>.</td></tr>
+<tr><td class="k">Outputs</td><td><code>reserve_output</code>: <code>O_CREAT|O_EXCL</code>, same folder enforced, stem ≤ 150 chars; partial outputs deleted on error/cancel.</td></tr>
+<tr><td class="k">FFmpeg</td><td><code>-protocol_whitelist file,pipe</code> (ffprobe: <code>file</code>), <code>-nostdin</code>; demuxers hls, concat, ffconcat, dash, tee, image2(pipe), lavfi, sdp, rtsp, applehttp refused after probing.</td></tr>
+<tr><td class="k">Pictures</td><td><code>Image.MAX_IMAGE_PIXELS</code> = 120 MP, decompression bombs → "Image too large"; thumbnails only for JPG/PNG/WEBP/BMP ≤ 40 MB and ≤ 80 MP, draft-mode decode.</td></tr>
+<tr><td class="k">PDF</td><td>≤ 40 MP per rendered page (DPI lowered), ≤ 500 pages, password PDFs refused, PDFium calls serialised by a lock.</td></tr>
+<tr><td class="k">Office</td><td><code>DispatchEx</code> private instance; <code>AutomationSecurity = 3</code> (macros force-disabled); read-only open, not added to MRU; <code>UpdateLinksAtOpen</code> off and restored; alerts off; dummy password so protected files fail; 180 s watchdog kills only our PID (Word found by unique caption, Excel by HWND, PowerPoint by new PID; a shared PowerPoint is never quit or killed).</td></tr>
+<tr><td class="k">Pandoc</td><td>always <code>--sandbox</code>; <code>--</code> before the input path.</td></tr>
+<tr><td class="k">IPC</td><td>pipe name <code>Recaster-</code> + SHA-256(user SID)[:16]; DACL: user + SYSTEM; <code>PIPE_REJECT_REMOTE_CLIENTS</code>; <code>FILE_FLAG_FIRST_PIPE_INSTANCE</code>; inbound only; 8 KB cap; 2 s read timeout; client uses <code>SECURITY_IDENTIFICATION</code>; JSON object with exact key sets; re-validated on the main thread.</td></tr>
+<tr><td class="k">Registry</td><td>HKCU only; fully quoted commands; menu items only from the allow-list; uninstall removes verbs and Run value that point at that copy.</td></tr>
+<tr><td class="k">Persistence</td><td>JSON type/range checked on load, bounded, atomic writes.</td></tr>
+<tr><td class="k">Privacy</td><td>no network code; logs errors only without paths; <code>open_url</code> accepts only <code>https://</code>.</td></tr>
+<tr><td class="k">Keyboard</td><td>only <code>VK_SHIFT</code> and <code>VK_ESCAPE</code> are read; no hooks, no key logging.</td></tr>
+</tbody></table>
+<h3>Residual risks</h3>
+<ul>
+<li>Parsers run with the user's rights: Pillow/libheif/PDFium in-process, FFmpeg/Pandoc out-of-process but not sandboxed. Keep dependencies updated; consider turning off thumbnails if you often hover untrusted downloads (thumbnails decode on hover).</li>
+<li>Office conversions rely on Office's own hardening.</li>
+<li>Binaries are not code-signed (see chapter 16).</li>
+</ul>
+</section>
+
+<!-- build -->
+<section class="chapter" id="build" data-toc="Build, packaging and release" data-sub="PyInstaller, Inno Setup, checksums, CI">
+<h2><span class="num">16</span>Build, packaging and release</h2>
+<pre><code>python -m pip install -r requirements-dev.txt     # pinned versions
+python -m pytest -q                               # pure-logic tests
+python tools\build_docs.py                        # optional: regenerate the guides (needs Edge or Chrome)
+build.bat C:\path\to\ffmpeg\bin                   # or: set HC_FFMPEG_DIR=... &amp; build.bat</code></pre>
+<ol class="steps">
+<li><b>PyInstaller one-folder, windowed</b> build with a version resource; unused Qt modules are excluded and pruned (QML, Quick, PDF, Network, WebEngine, translations).</li>
+<li><b><code>tools\release.py</code></b> copies the guides (PDF + offline HTML), <code>LICENSE</code>, <code>THIRD_PARTY_NOTICES.md</code>, <code>licenses\</code> and FFmpeg (into <code>bin\</code>, with its licence and a BUILD-INFO file derived from <code>ffmpeg -version</code>). Nothing is downloaded.</li>
+<li><b>Privacy check</b>: every built file, including the zlib-compressed Python archive inside the exe, is scanned for the build machine's user name and profile path; the build fails on a hit.</li>
+<li><b>Outputs</b> in <code>dist\release\</code>: <code>Recaster-Setup.exe</code> (Inno Setup, per-user), <code>Recaster-portable.zip</code>, <code>SHA256SUMS.txt</code>.</li>
+</ol>
+<h3>Installer behaviour</h3>
+<ul>
+<li><code>PrivilegesRequired=lowest</code>, installs to <code>%LOCALAPPDATA%\Programs\Recaster</code>; no PATH change; registry writes only under HKCU (Run value if the "Start automatically" task is ticked, plus Inno's own per-user uninstall key).</li>
+<li>Before copying files it runs the installed <code>Recaster.exe --quit</code>; Restart Manager closes anything still holding files.</li>
+<li>Uninstall runs <code>--quit</code> and <code>--cleanup</code>, then removes leftover verbs/Run value that point at the install folder, and asks (default <i>No</i> when silent) whether to delete <code>%LOCALAPPDATA%\Recaster</code>.</li>
+<li>Silent install for IT: <code>Recaster-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /TASKS="autostart"</code>.</li>
+</ul>
+<h3>Unsigned binaries, SmartScreen and checksums</h3>
+<p>Releases are not Authenticode-signed (no certificate). Windows SmartScreen therefore shows "Windows protected your PC" until the file builds reputation; users choose <b>More info → Run anyway</b>. Verify downloads with <code>Get-FileHash .\Recaster-Setup.exe -Algorithm SHA256</code> against <code>SHA256SUMS.txt</code> from the same release.</p>
+<h3>CI</h3>
+<p><code>.github/workflows/release.yml</code> (windows-latest) runs the tests, downloads a pinned FFmpeg build, runs <code>build.bat</code> on a <code>v*</code> tag and attaches the three files to the GitHub release.</p>
+</section>
+
+<!-- licensing -->
+<section class="chapter" id="licensing" data-toc="Licensing">
+<h2><span class="num">17</span>Licensing</h2>
+<p>Recaster's source is <b>MIT</b>. Version 1.0.0 replaced PyMuPDF (AGPL-3.0) with <b>pypdfium2</b> (Apache-2.0 / BSD-3-Clause) for PDF → PNG/JPG/TXT and PDF → DOCX text extraction; renders are pixel-identical in size (150 dpi, same page caps) and text extraction matched on test documents. Binary releases bundle components with their own licences:</p>
+<table><thead><tr><th>Component</th><th>Licence</th><th>Note</th></tr></thead><tbody>
+<tr><td class="k">Qt / PySide6</td><td>LGPL-3.0</td><td>one-folder build: DLLs are replaceable (relinking)</td></tr>
+<tr><td class="k">FFmpeg</td><td>GPL-3.0 (gyan.dev essentials build)</td><td>separate executables; licence + source links in <code>licenses\FFmpeg</code></td></tr>
+<tr><td class="k">pillow-heif wheel</td><td>BSD-3 source; binary GPL-2.0 (x265), LGPL-3.0 (libheif, libde265)</td><td>in-process; binary release follows GPL terms for these</td></tr>
+<tr><td class="k">Pillow · pypdfium2/PDFium · pywin32 · comtypes · uiautomation</td><td>MIT-CMU · Apache-2.0/BSD-3 · PSF · MIT · Apache-2.0</td><td>permissive</td></tr>
+<tr><td class="k">PyInstaller bootloader</td><td>GPL-2.0+ with exception</td><td>exception allows any licence</td></tr>
+<tr><td class="k">Pandoc (optional, not bundled)</td><td>GPL-2.0+</td><td>installed by the user via winget</td></tr>
+</tbody></table>
+<p>Details and full texts: <code>THIRD_PARTY_NOTICES.md</code> and <code>licenses\</code>.</p>
+</section>
+
+<!-- extend -->
+<section class="chapter" id="extend" data-toc="Extension guide: adding a format">
+<h2><span class="num">18</span>Extension guide: adding a format</h2>
+<p>Example: accept <b>AVIF</b> pictures as input (Pillow 11+ reads AVIF).</p>
+<ol class="steps">
+<li><b>Format tables</b> in <code>engine.py</code>: add <code>"avif"</code> to <code>IMAGE</code> and to <code>CATS["image"]</code> (badge colour).</li>
+<li><b>Routes</b> in <code>_base_targets()</code>: <code>T["avif"] = ["png", "jpg", "webp", "pdf", "gif"]</code>. Targets must be in the extension regex and handled by the family function.</li>
+<li><b>Engine</b>: for a new family, write <code>conv_xyz(src, ext_out, dst, progress, token)</code>, register any subprocess with <code>token.add_proc</code> (use <code>engine._run</code>), and add a branch in <code>convert()</code> before the generic fallbacks. Pick a pool in <code>pool_for</code>.</li>
+<li><b>Thumbnails</b> (optional): add the extension to <code>ui.THUMB_EXTS</code> only if decoding is cheap and safe.</li>
+<li><b>Tests</b>: add the case to <code>tests/test_routes.py</code>; run <code>pytest</code>.</li>
+<li><b>Docs</b>: <code>python tools\build_docs.py</code> regenerates the routing table. The right-click menu picks up new extensions automatically (<code>shellmenu._exts</code>); users toggle it once to refresh.</li>
+</ol>
+<pre><code>IMAGE = {"jpg", "jpeg", "png", "webp", "bmp", "tiff", "tif", "gif", "heic", "heif", "ico", "avif"}
+...
+T["avif"] = ["png", "jpg", "webp", "pdf", "gif"]</code></pre>
+<h3>Adding a setting</h3>
+<p>Add the key to <code>prefs.DEFAULTS</code> (and <code>LIMITS</code> if numeric), its label and tooltip to <code>ui.SETTINGS_TEXT</code>, the widget to <code>SettingsDialog</code>, and its risk/recommendation to <code>SETTING_DOCS</code> in <code>tools/build_docs.py</code>. <code>tests/test_prefs.py</code> fails until the label exists.</p>
+</section>
+
+<!-- testing -->
+<section class="chapter" id="testing" data-toc="Testing guide">
+<h2><span class="num">19</span>Testing guide</h2>
+<h3>Automated (no GUI, no external tools)</h3>
+<pre><code>python -m pytest -q</code></pre>
+<table><thead><tr><th>File</th><th>Covers</th></tr></thead><tbody>
+<tr><td><code>test_routes.py</code></td><td>routing table, allow-list, labels, categories, pools, output names</td></tr>
+<tr><td><code>test_time.py</code></td><td>trim time parsing/formatting, range validation</td></tr>
+<tr><td><code>test_paths.py</code></td><td><code>validate_source</code> rejections, collision-free output reservation</td></tr>
+<tr><td><code>test_ipc_schema.py</code></td><td><code>valid_msg</code> schema: exact keys, paths, targets, simple commands</td></tr>
+<tr><td><code>test_prefs.py</code></td><td>smart order, sanitising of tampered JSON, settings documentation coverage</td></tr>
+<tr><td><code>test_common.py</code></td><td>quoting, command lines, autostart repair, https-only links, PDF DPI cap, paragraph grouping</td></tr>
+<tr><td><code>test_pdf_engine.py</code></td><td>PDF → PNG/JPG/TXT on a hand-written PDF, multi-page naming, cleanup on failure</td></tr>
+</tbody></table>
+<h3>Manual checklist (generated files only)</h3>
+<ul>
+<li>Hover: picture, video, PDF, Office document; multi-selection of mixed pictures; Desktop; a folder with hidden extensions.</li>
+<li>Cancel a long video job: output removed, toast suppressed. Esc during a job: job continues, toast shown.</li>
+<li>Right-click menu on 20 files: one batch "n/20". Trim from the menu.</li>
+<li>Debug timings: set <code>RECASTER_DEBUG=1</code> and read <code>hc.log</code> (contains paths: delete it afterwards).</li>
+<li>Installer: <code>/VERYSILENT /DIR=… /LOG=…</code>, check files, HKCU Run, Start-menu shortcut; uninstall and verify nothing remains.</li>
+</ul>
+</section>
+
+<!-- limits -->
+<section class="chapter cont" id="limits" data-toc="Known limitations">
+<h2><span class="num">20</span>Known limitations</h2>
+<ul>
+<li>Works in File Explorer and the Desktop only (not Open/Save dialogs or other file managers); some virtual views resolve only the first 400 items.</li>
+<li>Windows only (UIA, COM, named pipes). x64 builds only.</li>
+<li>PDF → DOCX is text-only (Word's PDF import shows an unsuppressible dialog); Office formats need Microsoft Office; document formats need Pandoc.</li>
+<li>Quick trim snaps to keyframes; WhatsApp sizing is single-pass bitrate math with up to 3 retries and refuses videos too long for 16 MB.</li>
+<li>No code signing; SmartScreen warns on first download.</li>
+<li>A source checkout and an installed copy share one per-user instance (mutex + pipe): whichever starts first runs.</li>
+</ul>
+<div class="callout tip"><p>Project, issues and releases: <a href="{{REPO_URL}}">{{REPO_URL}}</a>. Security reports: GitHub private vulnerability reporting (see <code>SECURITY.md</code>).</p></div>
+</section>
+</div>
+</body>
+</html>

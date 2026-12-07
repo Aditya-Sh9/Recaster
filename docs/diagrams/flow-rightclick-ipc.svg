@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 700" width="1100" height="700" role="img" aria-labelledby="rc-t rc-d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="rc-t">Right-click menu to IPC to batch</title>
+  <desc id="rc-d">Explorer starts one short-lived Recaster process per selected file. Each validates its job and hands it to the running instance over a per-user named pipe; if none is running, the first becomes the app. The app re-validates every message, groups them for 600 ms and runs them as one batch.</desc>
+  <defs>
+    <marker id="rc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <style>
+      .ent{fill:#f1f2f4;stroke:#1c1c20;stroke-width:2}
+      .ents{fill:#c9cbd3}
+      .t{font-size:15px;font-weight:700;fill:#1c1c28}
+      .s{font-size:12.5px;fill:#334155}
+      .c{font-size:12px;fill:#334155;font-family:Consolas, monospace}
+      .cl{fill:#ffffff;stroke:#3a3a44;stroke-width:1.6}
+      .clh{fill:#3a3a44}
+      .clt{font-size:13px;font-weight:700;fill:#ffffff}
+      .st{font-size:12.5px;fill:#0f172a}
+      .f{stroke:#475569;stroke-width:1.6;fill:none}
+      .fd{stroke:#475569;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+      .pipe{fill:#fef3c7;stroke:#d97706;stroke-width:1.8}
+      .pt{font-size:14px;font-weight:700;fill:#78350f}
+      .ps{font-size:12px;fill:#78350f}
+      .sv{fill:#f4f4f6;stroke:#475569;stroke-width:1.6}
+      .svt{font-size:13px;font-weight:700;fill:#4c1d95}
+      .svs{font-size:12px;fill:#3b0764}
+      .lab{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+      .l{font-size:12.5px;fill:#0f172a}
+      .bad{fill:#fff1f2;stroke:#e11d48;stroke-width:1.4}
+      .badt{font-size:12px;fill:#9f1239}
+    </style>
+  </defs>
+  <rect width="1100" height="700" fill="#ffffff"/>
+
+  <!-- Explorer -->
+  <rect x="26" y="36" width="190" height="96" rx="4" class="ents"/><rect x="20" y="30" width="190" height="96" rx="4" class="ent"/>
+  <text x="115" y="58" text-anchor="middle" class="t">Explorer</text>
+  <text x="115" y="80" text-anchor="middle" class="s">3 files selected →</text>
+  <text x="115" y="98" text-anchor="middle" class="s">Convert to… → PNG</text>
+  <text x="115" y="116" text-anchor="middle" class="s">(Show more options)</text>
+  <path d="M115,126 V170" class="f" marker-end="url(#rc-a)"/>
+  <rect x="122" y="136" width="150" height="22" rx="4" class="lab"/><text x="197" y="152" text-anchor="middle" class="l">starts 3 processes</text>
+
+  <!-- client processes (stacked) -->
+  <rect x="40" y="194" width="330" height="268" rx="10" fill="#e5e7eb" stroke="#a8aab5"/>
+  <rect x="30" y="184" width="330" height="268" rx="10" fill="#f1f2f4" stroke="#a8aab5"/>
+  <g>
+    <rect x="20" y="174" width="330" height="268" rx="10" class="cl"/>
+    <path d="M20,200 V184 a10,10 0 0 1 10,-10 H340 a10,10 0 0 1 10,10 V200 Z" class="clh"/>
+    <text x="34" y="193" class="clt">Recaster.exe --convert "%1" png</text>
+    <text x="36" y="226" class="st">① Leave the file's folder: CWD → app data,</text>
+    <text x="54" y="244" class="st">DLL search without the CWD</text>
+    <text x="36" y="272" class="st">② valid_msg(): exact keys, local regular</text>
+    <text x="54" y="290" class="st">file, target on the allow-list</text>
+    <text x="36" y="318" class="st">③ ipc.send() (waits ≤300 ms for the pipe)</text>
+    <text x="36" y="346" class="st">④ Sent? exit 0.  Not running? take the</text>
+    <text x="54" y="364" class="st">single-instance mutex and become the app</text>
+    <text x="54" y="382" class="st">with this job; else retry every 150 ms</text>
+    <text x="54" y="400" class="st">(gives up after 20 s)</text>
+    <rect x="36" y="412" width="298" height="22" rx="4" class="bad"/><text x="185" y="428" text-anchor="middle" class="badt">invalid job → rejected, exit 2, nothing runs</text>
+  </g>
+
+  <!-- pipe -->
+  <path d="M350,300 H408" class="f" marker-end="url(#rc-a)"/>
+  <rect x="356" y="268" width="50" height="22" rx="4" class="lab"/><text x="381" y="284" text-anchor="middle" class="l">JSON</text>
+  <g>
+    <rect x="412" y="210" width="250" height="188" rx="16" class="pipe"/>
+    <text x="537" y="236" text-anchor="middle" class="pt">Named pipe (per user)</text>
+    <text x="537" y="256" text-anchor="middle" class="c">\\.\pipe\Recaster-&lt;hash&gt;</text>
+    <text x="428" y="282" class="ps">• DACL: your user + SYSTEM only</text>
+    <text x="428" y="300" class="ps">• PIPE_REJECT_REMOTE_CLIENTS</text>
+    <text x="428" y="318" class="ps">• FIRST_PIPE_INSTANCE (anti-squat)</text>
+    <text x="428" y="336" class="ps">• inbound only, one message ≤ 8 KB</text>
+    <text x="428" y="354" class="ps">• 2 s read timeout, overlapped I/O</text>
+    <text x="428" y="372" class="ps">• client asks for identify-level</text>
+    <text x="440" y="388" class="ps">impersonation only</text>
+  </g>
+  <path d="M662,300 H716" class="f" marker-end="url(#rc-a)"/>
+
+  <!-- server side -->
+  <text x="720" y="40" class="t">Running Recaster app</text>
+  <g>
+    <rect x="720" y="56" width="360" height="56" rx="10" class="sv"/>
+    <text x="736" y="79" class="svt">ipc thread: read until newline</text>
+    <text x="736" y="99" class="svs">&gt; 8 KB or not JSON or not an object → dropped</text>
+  </g>
+  <g>
+    <rect x="720" y="134" width="360" height="56" rx="10" class="sv"/>
+    <text x="736" y="157" class="svt">Qt signal → main thread</text>
+    <text x="736" y="177" class="svs">re-validated with valid_msg() (never trusted)</text>
+  </g>
+  <g>
+    <rect x="720" y="212" width="360" height="74" rx="10" class="sv"/>
+    <text x="736" y="235" class="svt">Collect into pending[target]</text>
+    <text x="736" y="255" class="svs">duplicates ignored, ≤ 1000 files per batch</text>
+    <text x="736" y="273" class="svs">600 ms timer restarts per file (max 4 s)</text>
+  </g>
+  <g>
+    <rect x="720" y="308" width="360" height="56" rx="10" class="sv"/>
+    <text x="736" y="331" class="svt">JobManager.submit(batch, origin="menu")</text>
+    <text x="736" y="351" class="svs">one batch, shared Cancel token</text>
+  </g>
+  <g>
+    <rect x="720" y="386" width="360" height="74" rx="10" class="sv"/>
+    <text x="736" y="409" class="svt">Progress popup "3/3 · Converting to PNG"</text>
+    <text x="736" y="429" class="svs">near the cursor; Cancel stops the whole batch</text>
+    <text x="736" y="447" class="svs">notification when done (Smart setting)</text>
+  </g>
+  <path d="M900,112 V130" class="f" marker-end="url(#rc-a)"/>
+  <path d="M900,190 V208" class="f" marker-end="url(#rc-a)"/>
+  <path d="M900,286 V304" class="f" marker-end="url(#rc-a)"/>
+  <path d="M900,364 V382" class="f" marker-end="url(#rc-a)"/>
+  <path d="M716,300 C700,200 700,90 716,84" class="fd"/>
+
+  <!-- trim note + first-launch -->
+  <rect x="20" y="490" width="520" height="86" rx="10" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="36" y="514" class="svt" fill="#334155">"Trim…" in the right-click menu</text>
+  <text x="36" y="536" class="st">sends {"cmd": "trim", "path": …}; the app opens the Trim panel</text>
+  <text x="36" y="556" class="st">for all collected files instead of converting straight away.</text>
+  <rect x="560" y="490" width="520" height="86" rx="10" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="576" y="514" class="svt" fill="#334155">Message schema (exact keys, nothing else)</text>
+  <text x="576" y="536" class="c">{"cmd":"convert","path":"C:\\…\\a.jpg","target":"png"}</text>
+  <text x="576" y="556" class="c">{"cmd":"trim","path":…}  {"cmd":"ping"|"welcome"|"quit"}</text>
+
+  <rect x="20" y="596" width="1060" height="84" rx="10" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="36" y="622" class="svt" fill="#065f46">Why one process per file?</text>
+  <text x="36" y="644" class="st">The classic menu uses MultiSelectModel=Player, so Explorer runs the command once per selected item. Each client</text>
+  <text x="36" y="664" class="st">is tiny (stdlib + pywin32), forwards its job in a few milliseconds and exits; the app turns them back into one batch.</text>
+</svg>

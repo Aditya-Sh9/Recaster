@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 760" width="1120" height="760" role="img" aria-labelledby="d1-t d1-d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="d1-t">Level-1 data flow diagram of Recaster</title>
+  <desc id="d1-d">Eight processes inside Recaster, the data stores they read and write, and the external entities they talk to.</desc>
+  <defs>
+    <marker id="d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <style>
+      .ent{fill:#f1f2f4;stroke:#1c1c20;stroke-width:2}
+      .ents{fill:#c9cbd3}
+      .p{fill:#ffffff;stroke:#3a3a44;stroke-width:2}
+      .pid{fill:#3a3a44}
+      .pidt{font-size:13px;font-weight:700;fill:#ffffff}
+      .pt{font-size:15px;font-weight:700;fill:#1c1c28}
+      .pm{font-size:12px;fill:#475569;font-family:Consolas, monospace}
+      .st{fill:#fffbeb;stroke:#d97706;stroke-width:2}
+      .sid{fill:#fde68a;stroke:#d97706;stroke-width:2}
+      .sidt{font-size:13px;font-weight:700;fill:#78350f}
+      .stt{font-size:14px;fill:#451a03}
+      .flow{fill:none;stroke:#475569;stroke-width:1.7}
+      .l{font-size:12.5px;fill:#0f172a}
+      .lb{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+      .t{font-size:15px;font-weight:700;fill:#1c1c28}
+      .s{font-size:12px;fill:#334155}
+      .dup{stroke:#1c1c20;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1120" height="760" fill="#ffffff"/>
+
+  <!-- ===== external entities ===== -->
+  <rect x="26" y="36" width="150" height="64" rx="4" class="ents"/><rect x="20" y="30" width="150" height="64" rx="4" class="ent"/>
+  <text x="95" y="60" text-anchor="middle" class="t">User</text><text x="95" y="80" text-anchor="middle" class="s">keyboard / mouse</text>
+
+  <rect x="26" y="261" width="150" height="74" rx="4" class="ents"/><rect x="20" y="255" width="150" height="74" rx="4" class="ent"/>
+  <text x="95" y="285" text-anchor="middle" class="t">Explorer</text><text x="95" y="305" text-anchor="middle" class="s">and Desktop</text><text x="95" y="320" text-anchor="middle" class="s">(UIA + Shell COM)</text>
+
+  <rect x="976" y="261" width="130" height="74" rx="4" class="ents"/><rect x="970" y="255" width="130" height="74" rx="4" class="ent"/>
+  <text x="1035" y="282" text-anchor="middle" class="t">Helper tools</text><text x="1035" y="302" text-anchor="middle" class="s">FFmpeg · Office</text><text x="1035" y="318" text-anchor="middle" class="s">Pandoc (optional)</text>
+
+  <rect x="26" y="676" width="150" height="64" rx="4" class="ents"/><rect x="20" y="670" width="150" height="64" rx="4" class="ent"/>
+  <line x1="20" y1="684" x2="34" y2="670" class="dup"/>
+  <text x="95" y="700" text-anchor="middle" class="t">User</text><text x="95" y="720" text-anchor="middle" class="s">tray menu, Settings</text>
+
+  <!-- ===== processes (Gane-Sarson rounded rectangles) ===== -->
+  <g><rect x="270" y="20" width="200" height="90" rx="12" class="p"/><path d="M270,44 V32 a12,12 0 0 1 12,-12 H458 a12,12 0 0 1 12,12 V44 Z" class="pid"/>
+    <text x="282" y="37" class="pidt">1.0</text><text x="370" y="70" text-anchor="middle" class="pt">Poll Shift + cursor</text><text x="370" y="92" text-anchor="middle" class="pm">tray.poll · 25 ms</text></g>
+  <g><rect x="560" y="20" width="220" height="90" rx="12" class="p"/><path d="M560,44 V32 a12,12 0 0 1 12,-12 H768 a12,12 0 0 1 12,12 V44 Z" class="pid"/>
+    <text x="572" y="37" class="pidt">2.0</text><text x="670" y="70" text-anchor="middle" class="pt">Find file under cursor</text><text x="670" y="92" text-anchor="middle" class="pm">locate.py · worker thread</text></g>
+  <g><rect x="270" y="245" width="200" height="96" rx="12" class="p"/><path d="M270,269 V257 a12,12 0 0 1 12,-12 H458 a12,12 0 0 1 12,12 V269 Z" class="pid"/>
+    <text x="282" y="262" class="pidt">3.0</text><text x="370" y="296" text-anchor="middle" class="pt">Show popup,</text><text x="370" y="314" text-anchor="middle" class="pt">take the choice</text><text x="370" y="333" text-anchor="middle" class="pm">tray.on_hover · ui.Popup</text></g>
+  <g><rect x="560" y="245" width="170" height="96" rx="12" class="p"/><path d="M560,269 V257 a12,12 0 0 1 12,-12 H718 a12,12 0 0 1 12,12 V269 Z" class="pid"/>
+    <text x="572" y="262" class="pidt">4.0</text><text x="645" y="300" text-anchor="middle" class="pt">Queue + run jobs</text><text x="645" y="322" text-anchor="middle" class="pm">jobs.JobManager</text></g>
+  <g><rect x="790" y="245" width="140" height="96" rx="12" class="p"/><path d="M790,269 V257 a12,12 0 0 1 12,-12 H918 a12,12 0 0 1 12,12 V269 Z" class="pid"/>
+    <text x="802" y="262" class="pidt">5.0</text><text x="860" y="300" text-anchor="middle" class="pt">Convert</text><text x="860" y="322" text-anchor="middle" class="pm">engine.convert</text></g>
+  <g><rect x="20" y="490" width="170" height="96" rx="12" class="p"/><path d="M20,514 V502 a12,12 0 0 1 12,-12 H178 a12,12 0 0 1 12,12 V514 Z" class="pid"/>
+    <text x="32" y="507" class="pidt">6.0</text><text x="105" y="541" text-anchor="middle" class="pt">Receive right-</text><text x="105" y="559" text-anchor="middle" class="pt">click jobs</text><text x="105" y="578" text-anchor="middle" class="pm">ipc.Server · valid_msg</text></g>
+  <g><rect x="440" y="560" width="200" height="96" rx="12" class="p"/><path d="M440,584 V572 a12,12 0 0 1 12,-12 H628 a12,12 0 0 1 12,12 V584 Z" class="pid"/>
+    <text x="452" y="577" class="pidt">7.0</text><text x="540" y="613" text-anchor="middle" class="pt">Settings, Welcome</text><text x="540" y="631" text-anchor="middle" class="pt">and help</text><text x="540" y="649" text-anchor="middle" class="pm">prefs · ui · welcome</text></g>
+  <g><rect x="760" y="560" width="200" height="96" rx="12" class="p"/><path d="M760,584 V572 a12,12 0 0 1 12,-12 H948 a12,12 0 0 1 12,12 V584 Z" class="pid"/>
+    <text x="772" y="577" class="pidt">8.0</text><text x="860" y="613" text-anchor="middle" class="pt">Startup + right-</text><text x="860" y="631" text-anchor="middle" class="pt">click integration</text><text x="860" y="649" text-anchor="middle" class="pm">common · shellmenu</text></g>
+
+  <!-- ===== data stores (open-ended rectangles) ===== -->
+  <g><path d="M840,40 H1100 M840,84 H1100 M840,40 V84" class="st"/><rect x="840" y="40" width="260" height="44" class="st" stroke="none"/><path d="M840,40 H1100 M840,84 H1100" fill="none" stroke="#d97706" stroke-width="2"/><rect x="840" y="40" width="44" height="44" class="sid"/><text x="862" y="67" text-anchor="middle" class="sidt">D6</text><text x="894" y="67" class="stt">Folder cache (RAM, 16 windows)</text></g>
+  <g><rect x="270" y="410" width="230" height="44" class="st" stroke="none"/><path d="M270,410 H500 M270,454 H500" fill="none" stroke="#d97706" stroke-width="2"/><rect x="270" y="410" width="44" height="44" class="sid"/><text x="292" y="437" text-anchor="middle" class="sidt">D1</text><text x="324" y="437" class="stt">prefs.json (pick counts)</text></g>
+  <g><rect x="605" y="410" width="160" height="44" class="st" stroke="none"/><path d="M605,410 H765 M605,454 H765" fill="none" stroke="#d97706" stroke-width="2"/><rect x="605" y="410" width="44" height="44" class="sid"/><text x="627" y="437" text-anchor="middle" class="sidt">D4</text><text x="659" y="437" class="stt">hc.log (errors)</text></g>
+  <g><rect x="790" y="410" width="310" height="44" class="st" stroke="none"/><path d="M790,410 H1100 M790,454 H1100" fill="none" stroke="#d97706" stroke-width="2"/><rect x="790" y="410" width="44" height="44" class="sid"/><text x="812" y="437" text-anchor="middle" class="sidt">D7</text><text x="844" y="437" class="stt">Your files (source + new output)</text></g>
+  <g><rect x="270" y="700" width="210" height="44" class="st" stroke="none"/><path d="M270,700 H480 M270,744 H480" fill="none" stroke="#d97706" stroke-width="2"/><rect x="270" y="700" width="44" height="44" class="sid"/><text x="292" y="727" text-anchor="middle" class="sidt">D2</text><text x="324" y="727" class="stt">settings.json</text></g>
+  <g><rect x="500" y="700" width="210" height="44" class="st" stroke="none"/><path d="M500,700 H710 M500,744 H710" fill="none" stroke="#d97706" stroke-width="2"/><rect x="500" y="700" width="44" height="44" class="sid"/><text x="522" y="727" text-anchor="middle" class="sidt">D3</text><text x="554" y="727" class="stt">state.json (welcomed)</text></g>
+  <g><rect x="760" y="700" width="340" height="44" class="st" stroke="none"/><path d="M760,700 H1100 M760,744 H1100" fill="none" stroke="#d97706" stroke-width="2"/><rect x="760" y="700" width="44" height="44" class="sid"/><text x="782" y="727" text-anchor="middle" class="sidt">D5</text><text x="814" y="727" class="stt">HKCU registry: Run value, verbs</text></g>
+
+  <!-- ===== flows ===== -->
+  <!-- User -> 1.0 -->
+  <path d="M170,62 H266" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="176" y="34" width="86" height="20" rx="4" class="lb"/><text x="219" y="49" text-anchor="middle" class="l">Shift / Esc</text>
+  <!-- 1.0 -> 2.0 -->
+  <path d="M470,65 H556" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="474" y="72" width="80" height="36" rx="4" class="lb"/><text x="514" y="87" text-anchor="middle" class="l">x, y</text><text x="514" y="102" text-anchor="middle" class="l">(latest wins)</text>
+  <!-- 2.0 <-> D6 -->
+  <path d="M780,58 H836" class="flow" marker-end="url(#d1-a)" marker-start="url(#d1-a)"/>
+  <!-- Explorer -> 2.0 -->
+  <path d="M120,255 C160,170 480,160 610,114" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="330" y="158" width="240" height="22" rx="4" class="lb"/><text x="450" y="174" text-anchor="middle" class="l">item name + rect, folder path, selection</text>
+  <!-- 2.0 -> 3.0 -->
+  <path d="M640,110 C620,190 480,200 420,241" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="612" y="140" width="150" height="22" rx="4" class="lb"/><text x="687" y="156" text-anchor="middle" class="l">file path (+ selection)</text>
+  <!-- 3.0 <-> User (popup) -->
+  <path d="M300,241 C280,180 200,140 140,98" class="flow" marker-end="url(#d1-a)" marker-start="url(#d1-a)"/>
+  <rect x="150" y="116" width="150" height="36" rx="4" class="lb"/><text x="225" y="131" text-anchor="middle" class="l">popup, progress ↑</text><text x="225" y="146" text-anchor="middle" class="l">chosen format ↓</text>
+  <!-- 3.0 -> 4.0 -->
+  <path d="M470,285 H556" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="478" y="258" width="70" height="20" rx="4" class="lb"/><text x="513" y="273" text-anchor="middle" class="l">batch</text>
+  <!-- 4.0 -> 3.0 progress -->
+  <path d="M556,318 H474" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="476" y="322" width="80" height="20" rx="4" class="lb"/><text x="516" y="337" text-anchor="middle" class="l">progress</text>
+  <!-- 4.0 <-> 5.0 -->
+  <path d="M730,285 H786" class="flow" marker-end="url(#d1-a)"/>
+  <path d="M786,318 H734" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="734" y="258" width="50" height="20" rx="4" class="lb"/><text x="759" y="273" text-anchor="middle" class="l">job</text>
+  <rect x="733" y="322" width="54" height="20" rx="4" class="lb"/><text x="760" y="337" text-anchor="middle" class="l">result</text>
+  <!-- 5.0 <-> tools -->
+  <path d="M930,285 H966" class="flow" marker-end="url(#d1-a)"/>
+  <path d="M966,318 H934" class="flow" marker-end="url(#d1-a)"/>
+  <!-- 5.0 <-> D7 -->
+  <path d="M842,406 V345" class="flow" marker-end="url(#d1-a)"/>
+  <path d="M880,345 V406" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="884" y="364" width="150" height="20" rx="4" class="lb"/><text x="959" y="379" text-anchor="middle" class="l">new file (create-new)</text>
+  <rect x="742" y="364" width="96" height="20" rx="4" class="lb"/><text x="790" y="379" text-anchor="middle" class="l">source bytes</text>
+  <!-- 3.0 <-> D1 -->
+  <path d="M340,345 V406" class="flow" marker-end="url(#d1-a)"/>
+  <path d="M400,406 V345" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="404" y="366" width="100" height="20" rx="4" class="lb"/><text x="454" y="381" text-anchor="middle" class="l">chip order</text>
+  <rect x="270" y="366" width="66" height="20" rx="4" class="lb"/><text x="303" y="381" text-anchor="middle" class="l">pick +1</text>
+  <!-- 4.0 -> D4 -->
+  <path d="M680,345 V406" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="632" y="366" width="96" height="20" rx="4" class="lb"/><text x="680" y="381" text-anchor="middle" class="l">errors only</text>
+  <!-- Explorer -> 6.0 -->
+  <path d="M95,333 V486" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="100" y="392" width="160" height="36" rx="4" class="lb"/><text x="180" y="407" text-anchor="middle" class="l">--convert "%1" png</text><text x="180" y="422" text-anchor="middle" class="l">(one process per file)</text>
+  <!-- 6.0 -> 4.0 -->
+  <path d="M190,530 H580 V349" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="215" y="520" width="170" height="20" rx="4" class="lb"/><text x="300" y="535" text-anchor="middle" class="l">validated, grouped batch</text>
+  <!-- User(dup) -> 7.0 -->
+  <path d="M170,700 C300,690 360,640 436,620" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="190" y="634" width="128" height="20" rx="4" class="lb"/><text x="254" y="649" text-anchor="middle" class="l">choices, toggles</text>
+  <!-- 7.0 <-> D2 / D3 -->
+  <path d="M480,660 L410,696" class="flow" marker-end="url(#d1-a)" marker-start="url(#d1-a)"/>
+  <path d="M580,660 L600,696" class="flow" marker-end="url(#d1-a)"/>
+  <!-- 7.0 -> 8.0 -->
+  <path d="M640,608 H756" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="650" y="582" width="96" height="20" rx="4" class="lb"/><text x="698" y="597" text-anchor="middle" class="l">on / off</text>
+  <!-- 8.0 -> D5 -->
+  <path d="M860,660 V696" class="flow" marker-end="url(#d1-a)"/>
+  <rect x="868" y="667" width="148" height="20" rx="4" class="lb"/><text x="942" y="682" text-anchor="middle" class="l">quoted commands</text>
+  <!-- D7 note to 3.0? keep clear -->
+</svg>

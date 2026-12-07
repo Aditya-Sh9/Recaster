@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 780" width="1100" height="780" role="img" aria-labelledby="pe-t pe-d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="pe-t">Conversion pipeline per engine family</title>
+  <desc id="pe-d">Every job passes the same checks (validate source, allow-list, reserve a new output name), then one of five engine families does the work, then the output is verified. On error or cancel everything the job created is deleted.</desc>
+  <defs>
+    <marker id="pe-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <style>
+      .g{fill:#f1f2f4;stroke:#3a3a44;stroke-width:1.6}
+      .gt{font-size:13.5px;font-weight:700;fill:#1c1c28}
+      .gc{font-size:11.5px;fill:#475569;font-family:Consolas, monospace}
+      .f{stroke:#475569;stroke-width:1.6;fill:none}
+      .lane{stroke-width:1.5}
+      .lt{font-size:14px;font-weight:800}
+      .ls{font-size:11.5px;fill:#475569}
+      .b{fill:#ffffff;stroke-width:1.4}
+      .bt{font-size:12.5px;fill:#0f172a}
+      .bb{font-size:12.5px;fill:#0f172a;font-weight:700}
+      .err{fill:#fff1f2;stroke:#e11d48;stroke-width:1.6}
+      .errt{font-size:13px;fill:#9f1239;font-weight:700}
+      .errs{font-size:12.5px;fill:#881337}
+      .ok{fill:#ecfdf5;stroke:#10b981;stroke-width:1.6}
+      .okt{font-size:13px;fill:#065f46;font-weight:700}
+    </style>
+  </defs>
+  <rect width="1100" height="780" fill="#ffffff"/>
+
+  <!-- common prefix -->
+  <rect x="20" y="20" width="150" height="62" rx="10" class="g"/><text x="95" y="46" text-anchor="middle" class="gt">Job from queue</text><text x="95" y="66" text-anchor="middle" class="gc">(src, target, opts)</text>
+  <rect x="210" y="20" width="190" height="62" rx="10" class="g"/><text x="305" y="46" text-anchor="middle" class="gt">Check the source</text><text x="305" y="66" text-anchor="middle" class="gc">validate_source()</text>
+  <rect x="440" y="20" width="190" height="62" rx="10" class="g"/><text x="535" y="46" text-anchor="middle" class="gt">Format allowed?</text><text x="535" y="66" text-anchor="middle" class="gc">is_allowed(ext, target)</text>
+  <rect x="670" y="20" width="210" height="62" rx="10" class="g"/><text x="775" y="46" text-anchor="middle" class="gt">Reserve new name</text><text x="775" y="66" text-anchor="middle" class="gc">reserve_output (O_EXCL)</text>
+  <path d="M920,22 L990,51 L920,80 L850,51 Z" transform="translate(70,0)" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+  <text x="990" y="48" text-anchor="middle" class="gt" fill="#78350f">route by</text><text x="990" y="64" text-anchor="middle" class="gt" fill="#78350f">family</text>
+  <path d="M170,51 H206" class="f" marker-end="url(#pe-a)"/>
+  <path d="M400,51 H436" class="f" marker-end="url(#pe-a)"/>
+  <path d="M630,51 H666" class="f" marker-end="url(#pe-a)"/>
+  <path d="M880,51 H916" class="f" marker-end="url(#pe-a)"/>
+  <text x="305" y="100" text-anchor="middle" class="ls">local drive, regular file, no links/ADS/UNC</text>
+  <text x="775" y="100" text-anchor="middle" class="ls">"name.ext", "name (1).ext"… never overwrites</text>
+  <path d="M990,82 V112 H40 V132" class="f"/>
+
+  <!-- lanes -->
+  <g>
+    <rect x="20" y="132" width="1060" height="96" rx="12" fill="#f4f4f6" stroke="#8b8d99" class="lane"/>
+    <text x="36" y="160" class="lt" fill="#1c1c20">Video &amp; audio</text><text x="36" y="178" class="ls">ffprobe + ffmpeg</text><text x="36" y="194" class="ls">(separate processes)</text>
+    <rect x="190" y="148" width="190" height="64" rx="8" class="b" stroke="#8b8d99"/><text x="285" y="173" text-anchor="middle" class="bb">Probe headers only</text><text x="285" y="192" text-anchor="middle" class="bt">-protocol_whitelist file</text>
+    <rect x="410" y="148" width="200" height="64" rx="8" class="b" stroke="#8b8d99"/><text x="510" y="173" text-anchor="middle" class="bb">Refuse playlists</text><text x="510" y="192" text-anchor="middle" class="bt">hls, concat, image2, lavfi…</text>
+    <rect x="640" y="148" width="210" height="64" rx="8" class="b" stroke="#8b8d99"/><text x="745" y="173" text-anchor="middle" class="bb">Pick encoder</text><text x="745" y="192" text-anchor="middle" class="bt">copy if possible, NVENC, x264, VP9</text>
+    <rect x="880" y="148" width="180" height="64" rx="8" class="b" stroke="#8b8d99"/><text x="970" y="173" text-anchor="middle" class="bb">Run ffmpeg</text><text x="970" y="192" text-anchor="middle" class="bt">-progress pipe:1 → %</text>
+    <path d="M380,180 H406" class="f" marker-end="url(#pe-a)"/><path d="M610,180 H636" class="f" marker-end="url(#pe-a)"/><path d="M850,180 H876" class="f" marker-end="url(#pe-a)"/>
+  </g>
+  <g>
+    <rect x="20" y="240" width="1060" height="96" rx="12" fill="#f0fdfa" stroke="#2dd4bf" class="lane"/>
+    <text x="36" y="268" class="lt" fill="#0f766e">Pictures</text><text x="36" y="286" class="ls">Pillow, pillow-heif</text><text x="36" y="302" class="ls">(in process)</text>
+    <rect x="190" y="256" width="190" height="64" rx="8" class="b" stroke="#2dd4bf"/><text x="285" y="281" text-anchor="middle" class="bb">Open</text><text x="285" y="300" text-anchor="middle" class="bt">HEIC opener only if needed</text>
+    <rect x="410" y="256" width="200" height="64" rx="8" class="b" stroke="#2dd4bf"/><text x="510" y="281" text-anchor="middle" class="bb">Size limits</text><text x="510" y="300" text-anchor="middle" class="bt">≤120 MP, bomb check</text>
+    <rect x="640" y="256" width="210" height="64" rx="8" class="b" stroke="#2dd4bf"/><text x="745" y="281" text-anchor="middle" class="bb">Fix colours</text><text x="745" y="300" text-anchor="middle" class="bt">transparent → white for JPG/PDF</text>
+    <rect x="880" y="256" width="180" height="64" rx="8" class="b" stroke="#2dd4bf"/><text x="970" y="281" text-anchor="middle" class="bb">Save</text><text x="970" y="300" text-anchor="middle" class="bt">quality 92, GIF animated</text>
+    <path d="M380,288 H406" class="f" marker-end="url(#pe-a)"/><path d="M610,288 H636" class="f" marker-end="url(#pe-a)"/><path d="M850,288 H876" class="f" marker-end="url(#pe-a)"/>
+  </g>
+  <g>
+    <rect x="20" y="348" width="1060" height="96" rx="12" fill="#fef2f2" stroke="#f87171" class="lane"/>
+    <text x="36" y="376" class="lt" fill="#b91c1c">PDF</text><text x="36" y="394" class="ls">pypdfium2 (PDFium)</text><text x="36" y="410" class="ls">(in process, 1 at a time)</text>
+    <rect x="190" y="364" width="190" height="64" rx="8" class="b" stroke="#f87171"/><text x="285" y="389" text-anchor="middle" class="bb">Open</text><text x="285" y="408" text-anchor="middle" class="bt">password → clear error</text>
+    <rect x="410" y="364" width="200" height="64" rx="8" class="b" stroke="#f87171"/><text x="510" y="389" text-anchor="middle" class="bb">Render or read text</text><text x="510" y="408" text-anchor="middle" class="bt">150 dpi, ≤40 MP per page</text>
+    <rect x="640" y="364" width="210" height="64" rx="8" class="b" stroke="#f87171"/><text x="745" y="389" text-anchor="middle" class="bb">One image per page</text><text x="745" y="408" text-anchor="middle" class="bt">name.png, name_p2.png…</text>
+    <rect x="880" y="364" width="180" height="64" rx="8" class="b" stroke="#f87171"/><text x="970" y="389" text-anchor="middle" class="bb">Stop at 500 pages</text><text x="970" y="408" text-anchor="middle" class="bt">progress per page</text>
+    <path d="M380,396 H406" class="f" marker-end="url(#pe-a)"/><path d="M610,396 H636" class="f" marker-end="url(#pe-a)"/><path d="M850,396 H876" class="f" marker-end="url(#pe-a)"/>
+  </g>
+  <g>
+    <rect x="20" y="456" width="1060" height="96" rx="12" fill="#eff6ff" stroke="#60a5fa" class="lane"/>
+    <text x="36" y="484" class="lt" fill="#1d4ed8">Office files</text><text x="36" y="502" class="ls">Word, Excel, PowerPoint</text><text x="36" y="518" class="ls">(COM, 1 at a time)</text>
+    <rect x="190" y="472" width="190" height="64" rx="8" class="b" stroke="#60a5fa"/><text x="285" y="497" text-anchor="middle" class="bb">Private instance</text><text x="285" y="516" text-anchor="middle" class="bt">DispatchEx, our PID only</text>
+    <rect x="410" y="472" width="200" height="64" rx="8" class="b" stroke="#60a5fa"/><text x="510" y="497" text-anchor="middle" class="bb">Lock it down</text><text x="510" y="516" text-anchor="middle" class="bt">macros off, read-only, no links</text>
+    <rect x="640" y="472" width="210" height="64" rx="8" class="b" stroke="#60a5fa"/><text x="745" y="497" text-anchor="middle" class="bb">Save as / export</text><text x="745" y="516" text-anchor="middle" class="bt">watchdog: 180 s</text>
+    <rect x="880" y="472" width="180" height="64" rx="8" class="b" stroke="#60a5fa"/><text x="970" y="497" text-anchor="middle" class="bb">Quit our instance</text><text x="970" y="516" text-anchor="middle" class="bt">kill only our PID if stuck</text>
+    <path d="M380,504 H406" class="f" marker-end="url(#pe-a)"/><path d="M610,504 H636" class="f" marker-end="url(#pe-a)"/><path d="M850,504 H876" class="f" marker-end="url(#pe-a)"/>
+  </g>
+  <g>
+    <rect x="20" y="564" width="1060" height="96" rx="12" fill="#f8fafc" stroke="#94a3b8" class="lane"/>
+    <text x="36" y="592" class="lt" fill="#334155">Documents</text><text x="36" y="610" class="ls">Pandoc (optional)</text><text x="36" y="626" class="ls">(separate process)</text>
+    <rect x="190" y="580" width="190" height="64" rx="8" class="b" stroke="#94a3b8"/><text x="285" y="605" text-anchor="middle" class="bb">pandoc --sandbox</text><text x="285" y="624" text-anchor="middle" class="bt">-f in -t out -- file</text>
+    <rect x="410" y="580" width="310" height="64" rx="8" class="b" stroke="#94a3b8"/><text x="565" y="605" text-anchor="middle" class="bb">PDF → DOCX (text only)</text><text x="565" y="624" text-anchor="middle" class="bt">pypdfium2 text → HTML → pandoc → DOCX</text>
+    <rect x="750" y="580" width="310" height="64" rx="8" class="b" stroke="#94a3b8"/><text x="905" y="605" text-anchor="middle" class="bb">MD / HTML / EPUB → PDF</text><text x="905" y="624" text-anchor="middle" class="bt">pandoc → DOCX → Word (no PDF engine)</text>
+  </g>
+
+  <!-- suffix -->
+  <rect x="20" y="684" width="300" height="76" rx="10" class="ok"/>
+  <text x="170" y="712" text-anchor="middle" class="okt">Check: output exists and is not empty</text>
+  <text x="170" y="732" text-anchor="middle" class="bt">→ return the new file(s); popup shows ✓</text>
+  <text x="170" y="750" text-anchor="middle" class="bt">"Show in folder" selects it in Explorer</text>
+  <rect x="350" y="684" width="730" height="76" rx="10" class="err"/>
+  <text x="370" y="710" class="errt">On any error or Cancel</text>
+  <text x="370" y="730" class="errs">kill only the helper process / Office PID this job started, then delete every file this job created</text>
+  <text x="370" y="749" class="errs">(and Office temp files that appeared during the job). Your original file is never modified.</text>
+</svg>

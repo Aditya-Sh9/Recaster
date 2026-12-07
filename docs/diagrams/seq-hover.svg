@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 720" width="1100" height="720" role="img" aria-labelledby="sh-t sh-d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="sh-t">Hover to popup sequence</title>
+  <desc id="sh-d">The 25 ms poll on the Qt main thread notices Shift, hands the cursor position to the lookup worker thread, which asks Explorer through UI Automation and Shell COM which file is under the cursor; the result is marshalled back to the main thread, which shows the pooled popup.</desc>
+  <defs>
+    <marker id="sh-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+    <marker id="sh-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#334155" stroke-width="1.6"/></marker>
+    <style>
+      .hd{fill:#3a3a44;stroke:#1c1c20;stroke-width:1.5}
+      .hde{fill:#f1f2f4;stroke:#1c1c20;stroke-width:2}
+      .ht{font-size:15px;font-weight:700;fill:#ffffff}
+      .hte{font-size:15px;font-weight:700;fill:#1c1c28}
+      .hs{font-size:12px;fill:#e5e7eb}
+      .hse{font-size:12px;fill:#334155}
+      .life{stroke:#94a3b8;stroke-width:1.5;stroke-dasharray:6 5}
+      .act{fill:#c9cbd3;stroke:#3a3a44;stroke-width:1.2}
+      .m{stroke:#334155;stroke-width:1.6;fill:none}
+      .r{stroke:#334155;stroke-width:1.4;fill:none;stroke-dasharray:6 4}
+      .l{font-size:13px;fill:#0f172a}
+      .c{font-size:12px;fill:#475569;font-family:Consolas, monospace}
+      .n{fill:#ecfdf5;stroke:#10b981;stroke-width:1.3}
+      .nt{font-size:12.5px;fill:#065f46;font-weight:600}
+      .w{fill:#fff7ed;stroke:#f97316;stroke-width:1.3}
+      .wt{font-size:12.5px;fill:#9a3412;font-weight:600}
+    </style>
+  </defs>
+  <rect width="1100" height="720" fill="#ffffff"/>
+
+  <!-- headers -->
+  <rect x="20" y="16" width="150" height="56" rx="8" class="hde"/><text x="95" y="42" text-anchor="middle" class="hte">User</text><text x="95" y="60" text-anchor="middle" class="hse">Shift + mouse</text>
+  <rect x="230" y="16" width="190" height="56" rx="8" class="hd"/><text x="325" y="42" text-anchor="middle" class="ht">Qt main thread</text><text x="325" y="60" text-anchor="middle" class="hs">tray.App (1.0 + 3.0)</text>
+  <rect x="490" y="16" width="190" height="56" rx="8" class="hd"/><text x="585" y="42" text-anchor="middle" class="ht">Lookup worker</text><text x="585" y="60" text-anchor="middle" class="hs">locate.LookupWorker (2.0)</text>
+  <rect x="750" y="16" width="170" height="56" rx="8" class="hde"/><text x="835" y="42" text-anchor="middle" class="hte">Explorer</text><text x="835" y="60" text-anchor="middle" class="hse">UIA + Shell COM</text>
+  <rect x="960" y="16" width="120" height="56" rx="8" class="hd"/><text x="1020" y="42" text-anchor="middle" class="ht">Popup</text><text x="1020" y="60" text-anchor="middle" class="hs">ui.Popup</text>
+
+  <!-- lifelines -->
+  <line x1="95" y1="72" x2="95" y2="700" class="life"/>
+  <line x1="325" y1="72" x2="325" y2="700" class="life"/>
+  <line x1="585" y1="72" x2="585" y2="700" class="life"/>
+  <line x1="835" y1="72" x2="835" y2="700" class="life"/>
+  <line x1="1020" y1="72" x2="1020" y2="700" class="life"/>
+
+  <!-- activations -->
+  <rect x="318" y="96" width="14" height="44" class="act"/>
+  <rect x="578" y="134" width="14" height="356" class="act"/>
+  <rect x="828" y="190" width="14" height="40" class="act"/>
+  <rect x="828" y="276" width="14" height="40" class="act"/>
+  <rect x="828" y="414" width="14" height="34" class="act"/>
+  <rect x="318" y="482" width="14" height="110" class="act"/>
+  <rect x="1013" y="560" width="14" height="110" class="act"/>
+
+  <!-- 1 -->
+  <path d="M95,108 H314" class="m" marker-end="url(#sh-a)"/>
+  <text x="104" y="100" class="l">holds Shift over a file</text>
+  <text x="340" y="112" class="c">poll(): GetAsyncKeyState</text>
+  <rect x="150" y="118" width="150" height="22" rx="4" class="n"/><text x="225" y="134" text-anchor="middle" class="nt">every 25 ms, ~µs</text>
+  <!-- 2 -->
+  <path d="M332,140 H574" class="m" marker-end="url(#sh-o)"/>
+  <text x="350" y="160" class="c">worker.submit(x, y)</text>
+  <text x="350" y="176" class="l" font-size="12">async, latest request wins</text>
+  <!-- 3 -->
+  <text x="600" y="164" class="c">WindowFromPoint → root class</text>
+  <!-- 4 -->
+  <path d="M592,196 H824" class="m" marker-end="url(#sh-a)"/>
+  <text x="600" y="190" class="c">ElementFromPointBuildCache</text>
+  <path d="M828,226 H596" class="r" marker-end="url(#sh-o)"/>
+  <text x="612" y="244" class="l">ListItem name + rect (1 round trip)</text>
+  <!-- 5 cache -->
+  <path d="M592,282 H824" class="m" marker-end="url(#sh-a)"/>
+  <text x="600" y="276" class="c">Shell.Application.Windows()</text>
+  <path d="M828,312 H596" class="r" marker-end="url(#sh-o)"/>
+  <text x="612" y="330" class="l">folder path of this window/tab</text>
+  <rect x="860" y="278" width="214" height="40" rx="5" class="w"/><text x="967" y="294" text-anchor="middle" class="wt">only on cache miss</text><text x="967" y="311" text-anchor="middle" class="wt">key = HWND + window title</text>
+  <!-- 6 match -->
+  <text x="600" y="368" class="c">match name in folder</text>
+  <text x="600" y="386" class="l" font-size="12">(stat; scandir if extensions are hidden)</text>
+  <!-- 7 selection -->
+  <path d="M592,420 H824" class="m" marker-end="url(#sh-a)"/>
+  <text x="600" y="414" class="c">SelectedItems().Count</text>
+  <path d="M828,444 H596" class="r" marker-end="url(#sh-o)"/>
+  <text x="612" y="462" class="l">≥2 selected: their paths (cached)</text>
+  <!-- 8 result -->
+  <path d="M578,486 H336" class="m" marker-end="url(#sh-o)"/>
+  <text x="372" y="480" class="c">hovered.emit(path, …)</text>
+  <rect x="362" y="492" width="198" height="22" rx="4" class="n"/><text x="461" y="508" text-anchor="middle" class="nt">lookup median ≈ 14 ms</text>
+  <!-- 9 main work -->
+  <text x="112" y="532" class="c">stale? (cursor moved &gt;60 px)</text>
+  <text x="112" y="550" class="c">targets_for / actions_for</text>
+  <text x="112" y="568" class="c">prefs.order (smart order)</text>
+  <!-- 10 show -->
+  <path d="M332,580 H1009" class="m" marker-end="url(#sh-a)"/>
+  <text x="600" y="574" class="c">show_for(): pooled chips, adjustSize, place</text>
+  <rect x="682" y="590" width="300" height="22" rx="4" class="n"/><text x="832" y="606" text-anchor="middle" class="nt">lookup → visible median ≈ 2.4 ms</text>
+  <!-- 11 visible -->
+  <path d="M1013,650 H99" class="m" marker-end="url(#sh-a)"/>
+  <text x="380" y="644" class="l">popup fades + rises in (110 ms), offers formats + actions</text>
+  <text x="380" y="682" class="l" fill="#475569">Pictures only: a thumbnail is made on a separate thread and swapped in when ready.</text>
+</svg>

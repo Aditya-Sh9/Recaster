@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 760" width="1100" height="760" role="img" aria-labelledby="tb-t tb-d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="tb-t">Trust boundaries and security controls</title>
+  <desc id="tb-d">Recaster runs as the signed-in user with no extra privileges. Data that crosses into the process (file contents, file names from Explorer, IPC messages, JSON settings, registry values) is treated as untrusted, and each crossing has controls. Nothing crosses to the network.</desc>
+  <defs>
+    <marker id="tb-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <style>
+      .b1{fill:#f8fafc;stroke:#64748b;stroke-width:2;stroke-dasharray:10 6}
+      .b2{fill:#f1f2f4;stroke:#e11d48;stroke-width:2.4;stroke-dasharray:10 6}
+      .bt{font-size:14px;font-weight:800}
+      .core{fill:#3a3a44;stroke:#1c1c20;stroke-width:2}
+      .coret{font-size:16px;font-weight:800;fill:#ffffff}
+      .cores{font-size:12px;fill:#e5e7eb}
+      .src{fill:#ffffff;stroke:#94a3b8;stroke-width:1.6}
+      .srct{font-size:13.5px;font-weight:700;fill:#0f172a}
+      .srcs{font-size:12px;fill:#475569}
+      .ctl{fill:#ecfdf5;stroke:#10b981;stroke-width:1.4}
+      .ctlt{font-size:12px;fill:#065f46}
+      .ctlh{font-size:12.5px;font-weight:800;fill:#065f46}
+      .f{stroke:#475569;stroke-width:1.7;fill:none}
+      .x{stroke:#e11d48;stroke-width:3}
+      .net{fill:#fff1f2;stroke:#e11d48;stroke-width:2}
+      .nett{font-size:13.5px;font-weight:800;fill:#9f1239}
+      .nets{font-size:12px;fill:#881337}
+    </style>
+  </defs>
+  <rect width="1100" height="760" fill="#ffffff"/>
+
+  <!-- boundary: user session -->
+  <rect x="14" y="14" width="1072" height="640" rx="18" class="b1"/>
+  <text x="34" y="40" class="bt" fill="#334155">TRUST BOUNDARY 1 · your Windows user session (normal user rights, no admin, HKCU only)</text>
+
+  <!-- boundary: process -->
+  <rect x="340" y="200" width="420" height="250" rx="18" class="b2"/>
+  <text x="358" y="226" class="bt" fill="#be123c">TRUST BOUNDARY 2 · Recaster process</text>
+  <rect x="410" y="250" width="280" height="88" rx="14" class="core"/>
+  <text x="550" y="282" text-anchor="middle" class="coret">Recaster</text>
+  <text x="550" y="302" text-anchor="middle" class="cores">CWD = %LOCALAPPDATA%\Recaster</text>
+  <text x="550" y="320" text-anchor="middle" class="cores">DLL search excludes the CWD</text>
+  <rect x="360" y="352" width="380" height="84" rx="10" fill="#ffffff" stroke="#c9cbd3"/>
+  <text x="376" y="374" class="srct">In-process parsers (untrusted bytes)</text>
+  <text x="376" y="394" class="srcs">Pillow + libheif (pictures), PDFium (PDF).</text>
+  <text x="376" y="412" class="srcs">Pixel caps (120 MP; 40 MP per PDF page), page cap 500,</text>
+  <text x="376" y="430" class="srcs">PDFium serialised by a lock, password PDFs refused.</text>
+
+  <!-- sources (top) -->
+  <rect x="40" y="70" width="250" height="96" rx="10" class="src"/>
+  <text x="56" y="96" class="srct">Your files (contents)</text>
+  <text x="56" y="116" class="srcs">any picture, video, PDF, Office or</text>
+  <text x="56" y="134" class="srcs">document file could be hostile</text>
+  <text x="56" y="152" class="srcs">(crafted to exploit a parser)</text>
+
+  <rect x="425" y="70" width="250" height="96" rx="10" class="src"/>
+  <text x="441" y="96" class="srct">Explorer (UIA + Shell COM)</text>
+  <text x="441" y="116" class="srcs">item names, folder paths and</text>
+  <text x="441" y="134" class="srcs">selections are just strings that</text>
+  <text x="441" y="152" class="srcs">we resolve ourselves on disk</text>
+
+  <rect x="810" y="70" width="250" height="96" rx="10" class="src"/>
+  <text x="826" y="96" class="srct">Other programs (same user)</text>
+  <text x="826" y="116" class="srcs">can write to our pipe, start</text>
+  <text x="826" y="134" class="srcs">Recaster.exe with arguments,</text>
+  <text x="826" y="152" class="srcs">edit our JSON files</text>
+
+  <!-- helper processes (bottom inside session) -->
+  <rect x="40" y="490" width="250" height="140" rx="10" class="src"/>
+  <text x="56" y="516" class="srct">FFmpeg / ffprobe, Pandoc</text>
+  <text x="56" y="536" class="srcs">separate processes, argument</text>
+  <text x="56" y="554" class="srcs">lists (never a shell), no window,</text>
+  <text x="56" y="572" class="srcs">absolute exe path (own folder</text>
+  <text x="56" y="590" class="srcs">first, never the CWD), killed</text>
+  <text x="56" y="608" class="srcs">on cancel / timeout</text>
+
+  <rect x="425" y="490" width="250" height="140" rx="10" class="src"/>
+  <text x="441" y="516" class="srct">Microsoft Office (COM)</text>
+  <text x="441" y="536" class="srcs">private instance per job,</text>
+  <text x="441" y="554" class="srcs">macros force-disabled, read-only,</text>
+  <text x="441" y="572" class="srcs">no link updates, dummy password,</text>
+  <text x="441" y="590" class="srcs">180 s watchdog kills only our PID;</text>
+  <text x="441" y="608" class="srcs">your own Office windows untouched</text>
+
+  <rect x="810" y="490" width="250" height="140" rx="10" class="src"/>
+  <text x="826" y="516" class="srct">Output folder + registry</text>
+  <text x="826" y="536" class="srcs">new files only (create-new, never</text>
+  <text x="826" y="554" class="srcs">overwrite), same folder as source,</text>
+  <text x="826" y="572" class="srcs">allow-listed extensions;</text>
+  <text x="826" y="590" class="srcs">HKCU Run + Classes verbs with</text>
+  <text x="826" y="608" class="srcs">fully quoted commands</text>
+
+  <!-- arrows into process with controls -->
+  <path d="M165,166 C165,240 260,300 406,300" class="f" marker-end="url(#tb-a)"/>
+  <rect x="40" y="186" width="250" height="88" rx="8" class="ctl"/>
+  <text x="52" y="204" class="ctlh">validate_source()</text>
+  <text x="52" y="222" class="ctlt">local drive, regular file, no UNC,</text>
+  <text x="52" y="238" class="ctlt">no ADS, no symlink/junction,</text>
+  <text x="52" y="254" class="ctlt">real path inside its folder</text>
+  <text x="52" y="270" class="ctlt">+ ffmpeg protocol whitelist file,pipe</text>
+
+  <path d="M550,166 V246" class="f" marker-end="url(#tb-a)"/>
+
+  <path d="M935,166 C935,240 840,300 694,300" class="f" marker-end="url(#tb-a)"/>
+  <rect x="810" y="186" width="250" height="88" rx="8" class="ctl"/>
+  <text x="822" y="204" class="ctlh">IPC + command line + JSON</text>
+  <text x="822" y="222" class="ctlt">pipe DACL (user+SYSTEM), 8 KB cap,</text>
+  <text x="822" y="238" class="ctlt">exact-key schema, path validated,</text>
+  <text x="822" y="254" class="ctlt">target on allow-list; settings</text>
+  <text x="822" y="270" class="ctlt">type- and range-checked on load</text>
+
+  <path d="M380,450 C300,458 200,462 165,486" class="f" marker-end="url(#tb-a)"/>
+  <path d="M550,452 V486" class="f" marker-end="url(#tb-a)"/>
+  <path d="M720,450 C800,458 900,462 935,486" class="f" marker-end="url(#tb-a)"/>
+
+  <!-- network -->
+  <rect x="300" y="676" width="500" height="70" rx="35" class="net"/>
+  <text x="550" y="704" text-anchor="middle" class="nett">Network / other users / other PCs</text>
+  <text x="550" y="726" text-anchor="middle" class="nets">no sockets, no telemetry, no updates check; remote pipe clients rejected</text>
+  <line x1="550" y1="654" x2="550" y2="676" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 3"/>
+  <line x1="538" y1="658" x2="562" y2="672" class="x"/><line x1="562" y1="658" x2="538" y2="672" class="x"/>
+</svg>
