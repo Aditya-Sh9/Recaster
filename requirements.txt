@@ -1,0 +1,8 @@
+# Runtime dependencies (Python 3.10+, Windows 10/11 x64). Pinned to the versions the release was built and tested with.
+PySide6-Essentials==6.12.0   # Qt 6 widgets (LGPL-3.0); QtCore/QtGui/QtWidgets only
+pillow==12.3.0               # pictures (MIT-CMU)
+pillow-heif==1.8.1           # HEIC/HEIF input (BSD-3-Clause; binary wheel bundles libheif/libde265 LGPL-3.0 and x265 GPL-2.0)
+pypdfium2==5.15.2            # PDF -> PNG/JPG/TXT (Apache-2.0 / BSD-3-Clause, PDFium BSD-3-Clause)
+pywin32==312                 # named pipe, COM, shell (PSF)
+comtypes==1.5.0              # UI Automation COM (MIT)
+uiautomation==2.0.29         # UI Automation type library wrapper (Apache-2.0)

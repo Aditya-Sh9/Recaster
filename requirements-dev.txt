@@ -1,0 +1,6 @@
+# Build + test tooling (on top of the runtime requirements).
+-r requirements.txt
+pyinstaller==6.22.3                 # GPL-2.0-or-later with the bootloader exception
+pyinstaller-hooks-contrib==2026.10  # Apache-2.0 / GPL-2.0
+pytest==9.2.0                       # MIT
+psutil==7.2.2                       # BSD-3-Clause (memory measurements in the perf check only)

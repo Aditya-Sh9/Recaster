@@ -1,0 +1,17 @@
+# build output
+dist/
+build/
+*.spec
+__pycache__/
+*.pyc
+.pytest_cache/
+# local environments, logs, scratch
+.venv/
+venv/
+*.log
+*.bak
+t/
+t_test/
+ffmpeg*/
+bin/ffmpeg.exe
+bin/ffprobe.exe
