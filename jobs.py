@@ -125,12 +125,10 @@ class JobManager:
                     pass
                 outs = engine.convert(src, target, prog, b.token, opts)
                 if outs:
-                    try:
-                        size_out = os.path.getsize(outs[0])
-                    except OSError:
-                        pass
-                    if opts and opts.get("recycle") and not target.startswith("a:") and not b.token.cancelled:
-                        recycled = engine.recycle_original(src, outs[0])
+                    size_out = engine.output_size(outs)
+                    first = engine.first_file(outs)
+                    if first and opts and opts.get("recycle") and not target.startswith("a:") and not b.token.cancelled:
+                        recycled = engine.recycle_original(src, first)
         except engine.Cancelled:
             cancelled = True
         except engine.BadInput as e:

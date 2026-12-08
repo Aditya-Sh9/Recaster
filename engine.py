@@ -687,6 +687,7 @@ def conv_image(src, ext_in, ext_out, dst, progress, token):
 # ---------------- pdf (pypdfium2: BSD-3/Apache-2.0) ----------------
 PDF_DPI = 150
 PDF_MAX_PAGES = 500
+PDF_FOLDER_PAGES = 5   # a PDF with this many pages or more becomes a folder of pictures
 PDF_MAX_PAGE_PIXELS = 40_000_000
 _PDFIUM_LOCK = threading.Lock()  # PDFium is not thread-safe: one PDF job touches it at a time
 
@@ -717,7 +718,42 @@ def pdf_dpi(w_pt, h_pt, dpi=PDF_DPI, cap=PDF_MAX_PAGE_PIXELS):
     return dpi
 
 
+def output_size(outs):
+    """Total bytes of the files among the outputs (a folder result is counted through its pages)."""
+    total = 0
+    for p in outs:
+        try:
+            if os.path.isfile(p):
+                total += os.path.getsize(p)
+        except OSError:
+            pass
+    return total
+
+
+def first_file(outs):
+    """The first output that is a regular file (the result itself, or the first page inside a folder)."""
+    return next((p for p in outs if os.path.isfile(p)), None)
+
+
+def reserve_folder(parent, stem, created):
+    """Atomically create a new folder `stem`, or `stem (1)`, `stem (2)`... if the name is taken. Never reuses one."""
+    stem = stem[:150].rstrip(" .") or "output"
+    for n in range(0, 10000):
+        p = os.path.join(parent, stem if n == 0 else f"{stem} ({n})")
+        if os.path.normcase(os.path.dirname(os.path.abspath(p))) != os.path.normcase(parent):
+            raise BadInput("Output escapes the folder")
+        try:
+            os.mkdir(p)
+        except FileExistsError:
+            continue
+        created.append(p)
+        return p
+    raise RuntimeError("Could not find a free folder name")
+
+
 def conv_pdf(src, ext_out, dst, progress, token, created):
+    """Returns the main result: `dst`, or the new folder when the PDF is long (PDF_FOLDER_PAGES or more pages
+    as pictures), so that a long document does not scatter dozens of files next to it."""
     with _PDFIUM_LOCK:
         doc = _open_pdf(src)
         try:
@@ -731,10 +767,21 @@ def conv_pdf(src, ext_out, dst, progress, token, created):
                         finally:
                             page.close()
                         f.write("\n")
-                return
+                return dst
             n = min(len(doc), PDF_MAX_PAGES)
             folder, base = os.path.split(dst)
             stem = os.path.splitext(base)[0]
+            main = dst
+            into_folder = n >= PDF_FOLDER_PAGES
+            if into_folder:
+                os.remove(dst)             # the empty placeholder made by convert(); the pages go in a folder instead
+                created.remove(dst)
+                orig = os.path.splitext(os.path.basename(src))[0]
+                main = reserve_folder(folder, orig, created)
+                created.remove(main)
+                created.insert(0, main)    # first entry = main result (Show in folder opens it)
+                folder, stem = main, orig
+            width = max(2, len(str(n)))
             for i in range(n):
                 token.check()
                 page = doc[i]
@@ -745,13 +792,17 @@ def conv_pdf(src, ext_out, dst, progress, token, created):
                     im = bm.to_pil()
                     if im.mode not in ("RGB", "L"):
                         im = im.convert("RGB")
-                    out = dst if i == 0 else reserve_output(folder, f"{stem}_p{i + 1}", ext_out, created)
+                    if into_folder:
+                        out = reserve_output(folder, f"{stem}_p{i + 1:0{width}d}", ext_out, created)
+                    else:
+                        out = dst if i == 0 else reserve_output(folder, f"{stem}_p{i + 1}", ext_out, created)
                     im.save(out, "JPEG" if ext_out == "jpg" else "PNG", **({"quality": 92} if ext_out == "jpg" else {}))
                     im = None
                     bm.close()
                 finally:
                     page.close()
                 progress((i + 1) / n)
+            return main
         finally:
             doc.close()
 
@@ -1053,6 +1104,7 @@ def convert(src, target, progress=lambda f: None, token=None, opts=None):
         ext_out = ext_in if target == "a:trim" else "mp4"
     created = []
     tmpdir = None
+    main = None
     try:
         token.check()
         dst = reserve_output(folder, stem, ext_out, created)
@@ -1075,7 +1127,7 @@ def convert(src, target, progress=lambda f: None, token=None, opts=None):
                 pdf_to_html(src, mid, token)
                 conv_pandoc(mid, "html", "docx", dst, token)
             else:
-                conv_pdf(src, ext_out, dst, progress, token, created)
+                main = conv_pdf(src, ext_out, dst, progress, token, created)
         elif ext_in in DOC_PPT:
             conv_ppt(src, dst, token)
         elif ext_in in DOC_XLS:
@@ -1098,10 +1150,20 @@ def convert(src, target, progress=lambda f: None, token=None, opts=None):
         else:
             raise BadInput(f"Can't convert .{ext_in}")
         token.check()
-        if not os.path.exists(dst) or os.path.getsize(dst) == 0:
+        main = main or dst
+        if os.path.isdir(main):
+            if not any(os.path.getsize(p) > 0 for p in created if os.path.isfile(p)):
+                raise RuntimeError("Conversion produced no output")
+        elif not os.path.exists(main) or os.path.getsize(main) == 0:
             raise RuntimeError("Conversion produced no output")
     except BaseException:
-        for p in created:
+        for p in reversed(created):  # files first, then the folder that held them
+            if os.path.isdir(p):
+                try:
+                    os.rmdir(p)      # only if empty: never delete something the user put there
+                except OSError:
+                    pass
+                continue
             for _ in range(10):  # a just-killed process may hold the handle for a moment
                 try:
                     os.remove(p)

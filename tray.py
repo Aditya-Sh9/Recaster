@@ -285,7 +285,9 @@ class App:
 
     @staticmethod
     def reveal(path):
-        if path and os.path.exists(path):
+        if path and os.path.isdir(path):   # a folder of pages: open it
+            subprocess.Popen([common.system_exe("explorer.exe"), os.path.normpath(path)])
+        elif path and os.path.exists(path):
             subprocess.Popen([common.system_exe("explorer.exe"), "/select,", os.path.normpath(path)])
 
     # Never launch anything but a file of ours: a regular file whose extension is one of our output formats.
@@ -539,7 +541,10 @@ class App:
         if b.outputs:
             self.last_reveal = b.outputs[0]
         if b.n == 1:
-            if b.ok:
+            if b.ok and os.path.isdir(b.outputs[0]):
+                pages = sum(1 for f in os.listdir(b.outputs[0]) if os.path.isfile(os.path.join(b.outputs[0], f)))
+                ok, title, sub = True, "Saved folder " + os.path.basename(b.outputs[0]), f"{pages} pages, {self._mb(b.bytes_out)}"
+            elif b.ok:
                 ok, title, sub = True, "Saved " + os.path.basename(b.outputs[0]), "Saved next to the original"
                 if b.bytes_in and b.bytes_out:
                     sub = f"{self._mb(b.bytes_in)} → {self._mb(b.bytes_out)}"
@@ -562,7 +567,7 @@ class App:
             sub = b.token.notes[0]
         shown = self.popup.batch_id == b.id and self.popup.isVisible()
         if shown:
-            self.popup.show_done(ok, title, sub[:60], b.outputs[0] if b.outputs else None, openable=(b.n == 1 and b.ok))
+            self.popup.show_done(ok, title, sub[:60], b.outputs[0] if b.outputs else None, openable=(b.n == 1 and b.ok and bool(b.outputs) and os.path.isfile(b.outputs[0])))
             self.done_fg = user32.GetForegroundWindow()
             if common.DEBUG:
                 QTimer.singleShot(150, self.log_popup_state)

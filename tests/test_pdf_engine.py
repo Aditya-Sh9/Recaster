@@ -53,3 +53,48 @@ def test_broken_pdf_leaves_nothing(tmp_path):
     with pytest.raises(RuntimeError):
         engine.convert(str(src), "png")
     assert sorted(os.listdir(tmp_path)) == ["bad.pdf"]
+
+
+def test_long_pdf_goes_into_a_folder_named_after_it(tmp_path):
+    src = tmp_path / "report.pdf"
+    make_pdf(src, pages=6)
+    outs = engine.convert(str(src), "jpg")
+    assert outs[0] == str(tmp_path / "report") and os.path.isdir(outs[0])
+    pages = sorted(os.listdir(outs[0]))
+    assert pages == [f"report_p0{i}.jpg" for i in range(1, 7)]
+    assert not (tmp_path / "report.jpg").exists()          # no loose placeholder left next to the PDF
+    assert engine.output_size(outs) > 0 and engine.first_file(outs).endswith("report_p01.jpg")
+
+
+def test_folder_name_taken_gets_a_number(tmp_path):
+    src = tmp_path / "report.pdf"
+    make_pdf(src, pages=5)
+    (tmp_path / "report").mkdir()
+    (tmp_path / "report" / "mine.txt").write_text("keep")
+    outs = engine.convert(str(src), "png")
+    assert os.path.basename(outs[0]) == "report (1)"
+    assert (tmp_path / "report" / "mine.txt").read_text() == "keep" and os.listdir(tmp_path / "report") == ["mine.txt"]
+    outs2 = engine.convert(str(src), "png")
+    assert os.path.basename(outs2[0]) == "report (2)"
+
+
+def test_four_pages_stay_loose_files(tmp_path):
+    src = tmp_path / "short.pdf"
+    make_pdf(src, pages=4)
+    outs = engine.convert(str(src), "png")
+    assert [os.path.basename(o) for o in outs] == ["short.png", "short_p2.png", "short_p3.png", "short_p4.png"]
+
+
+def test_cancelled_long_pdf_leaves_no_folder(tmp_path):
+    src = tmp_path / "report.pdf"
+    make_pdf(src, pages=8)
+    tok = engine.CancelToken()
+    seen = []
+
+    def prog(f):
+        seen.append(f)
+        if len(seen) == 3:
+            tok.cancel()
+    with pytest.raises(engine.Cancelled):
+        engine.convert(str(src), "jpg", prog, tok)
+    assert sorted(os.listdir(tmp_path)) == ["report.pdf"]
