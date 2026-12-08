@@ -1,7 +1,8 @@
 name: release
+# Run by hand (Actions > release > Run workflow). Official releases are built and tested locally, so a tag push does not
+# rebuild and overwrite their files.
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 jobs:
   build:
     runs-on: windows-latest
@@ -25,9 +26,10 @@ jobs:
           for /f "delims=" %%i in ('where ffmpeg') do set FFEXE=%%i
           for %%i in ("%FFEXE%") do set HC_FFMPEG_DIR=%%~dpi
           call tools\build.bat "%HC_FFMPEG_DIR%"
-      - uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
         with:
-          files: |
+          name: recaster-release
+          path: |
             dist/release/Recaster-Setup.exe
             dist/release/Recaster-portable.zip
             dist/release/SHA256SUMS.txt

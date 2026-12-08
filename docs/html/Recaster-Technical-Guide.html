@@ -1235,7 +1235,7 @@ tools\build.bat C:\path\to\ffmpeg\bin             # or: set HC_FFMPEG_DIR=... &a
 <h3>Unsigned binaries, SmartScreen and checksums</h3>
 <p>Releases are not Authenticode-signed (no certificate). Windows SmartScreen therefore shows "Windows protected your PC" until the file builds reputation; users choose <b>More info → Run anyway</b>. Verify downloads with <code>Get-FileHash .\Recaster-Setup.exe -Algorithm SHA256</code> against <code>SHA256SUMS.txt</code> from the same release.</p>
 <h3>CI</h3>
-<p><code>.github/workflows/release.yml</code> (windows-latest) runs the tests, installs FFmpeg with Chocolatey, runs <code>tools\build.bat</code> on a <code>v*</code> tag and attaches the three files to the GitHub release.</p>
+<p><code>.github/workflows/release.yml</code> (windows-latest) runs the tests, installs FFmpeg with Chocolatey, runs <code>tools\build.bat</code> and keeps the three files as a downloadable build artifact. It only starts when someone runs it by hand (Actions, release, Run workflow); official releases are built and tested locally and uploaded with their checksums, so a tag push never overwrites them.</p>
 </section>
 
 <!-- licensing -->
