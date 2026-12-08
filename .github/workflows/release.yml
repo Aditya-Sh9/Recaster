@@ -24,7 +24,7 @@ jobs:
         run: |
           for /f "delims=" %%i in ('where ffmpeg') do set FFEXE=%%i
           for %%i in ("%FFEXE%") do set HC_FFMPEG_DIR=%%~dpi
-          call build.bat "%HC_FFMPEG_DIR%"
+          call tools\build.bat "%HC_FFMPEG_DIR%"
       - uses: softprops/action-gh-release@v2
         with:
           files: |
