@@ -760,7 +760,7 @@ class Popup(Frame):
         self._set_mode("done")
         self.adjustSize()
         self.clamp()
-        self.hide_timer.setInterval(3750 if ok else 5250)
+        self.hide_timer.setInterval(3000 if ok else 4500)
         self.hide_timer.start()
 
     def hideEvent(self, e):
