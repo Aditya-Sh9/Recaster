@@ -6,7 +6,7 @@ Thanks for helping. Small, focused pull requests are easiest to review.
 ```
 python -m venv .venv && .venv\Scripts\activate
 pip install -r requirements.txt -r requirements-dev.txt
-pythonw app.py            # or Run-Recaster.bat
+pythonw src\app.py        # or tools\Run-Recaster.bat
 python -m pytest tests
 ```
 Windows 10/11 and Python 3.10 are required (the app uses COM, UI Automation and a named pipe).

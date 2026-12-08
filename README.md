@@ -28,8 +28,8 @@ never overwritten. Everything runs on your PC.
 ## Quick install
 1. **Installer**: download `Recaster-Setup.exe` from [Releases](../../releases). Per-user, no admin rights.
 2. **Portable**: download `Recaster-portable.zip`, unzip anywhere, run `Recaster.exe`.
-3. **From source**: install Python 3.10, `pip install -r requirements.txt`, then run `Run-Recaster.bat`
-   (or `pythonw app.py`). ffmpeg/ffprobe must be next to the app (`bin\`) or on `PATH`.
+3. **From source**: install Python 3.10, `pip install -r requirements.txt`, then run `tools\Run-Recaster.bat`
+   (or `pythonw src\app.py`). ffmpeg/ffprobe must be next to the app (`bin\`) or on `PATH`.
 
 ## How it works
 1. A background tray process watches for the Shift key.
@@ -62,11 +62,22 @@ GitHub releases page in your browser). Logs contain no file contents, only exten
 Settings are in `%LOCALAPPDATA%\Recaster`. The only registry writes are per-user `HKCU` keys for the optional
 right-click menu and autostart. Debug logging: set `RECASTER_DEBUG=1`.
 
+## Project layout
+```
+src\         the app (Python): app.py entry point, tray.py, ui.py, engine.py, locate.py, jobs.py, ipc.py, ...
+tests\       pure-logic tests (python -m pytest tests)
+tools\       build.bat, Run-Recaster.bat, release.py, doc and icon generators
+assets\      Recaster.ico (generated from the drawn icon by tools\make_icon.py)
+installer\   Inno Setup script
+docs\        guides (PDF, offline HTML), their sources (src\), mock-ups and diagrams (assets\, diagrams\)
+licenses\    licence texts of bundled components (see THIRD_PARTY_NOTICES.md)
+```
+
 ## Building
 ```
 pip install -r requirements.txt -r requirements-dev.txt
 python tools\build_docs.py            # optional: regenerate the PDFs
-build.bat C:\path\to\ffmpeg\bin       # folder with ffmpeg.exe and ffprobe.exe
+tools\build.bat C:\path\to\ffmpeg\bin # folder with ffmpeg.exe and ffprobe.exe
 ```
 Needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the installer. Output is in `dist\release\`:
 `Recaster-Setup.exe`, `Recaster-portable.zip`, `SHA256SUMS.txt`. The build scans the result for the build

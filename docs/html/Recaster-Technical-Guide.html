@@ -435,21 +435,22 @@ processes that forward jobs to the running instance over a per-user named pipe.<
 <!-- 2 -->
 <section class="chapter" id="modules" data-toc="Module map" data-sub="what lives where">
 <h2><span class="num">2</span>Module map</h2>
+<p>The app's modules live in <code>src\</code>; tests are in <code>tests\</code>; build scripts, the release step and the doc generators in <code>tools\</code>; the icon in <code>assets\</code>; the installer script in <code>installer\</code>. The modules are flat (no package), so <code>src\</code> is the import root.</p>
 <table>
 <thead><tr><th>Module</th><th>Lines</th><th>Responsibility</th><th>Key objects</th></tr></thead>
 <tbody>
-<tr><td class="k"><code>app.py</code></td><td>159</td><td>Entry point, single-instance mutex, CLI (<code>--convert</code>, <code>--trim</code>, <code>--welcome</code>, <code>--quit</code>, <code>--cleanup</code>), strict message validation</td><td><code>main</code>, <code>valid_msg</code>, <code>client</code></td></tr>
-<tr><td class="k"><code>tray.py</code></td><td>563</td><td>Qt application: tray menu, 25 ms poll, hover handling, job start/progress/done, trim, IPC dispatch, help/welcome</td><td><code>App</code>, <code>Bridge</code> (signals)</td></tr>
-<tr><td class="k"><code>locate.py</code></td><td>318</td><td>"Which file is under (x, y)": UIA hit test, folder path per Explorer window, selection</td><td><code>Locator</code>, <code>LookupWorker</code></td></tr>
-<tr><td class="k"><code>engine.py</code></td><td>1119</td><td>Format tables, allow-list, input validation, output reservation, all conversions, cancellation</td><td><code>targets_for</code>, <code>convert</code>, <code>CancelToken</code></td></tr>
-<tr><td class="k"><code>jobs.py</code></td><td>170</td><td>Batches, bounded pools (light/media/office), progress throttling, cancel</td><td><code>JobManager</code>, <code>Batch</code></td></tr>
-<tr><td class="k"><code>hotkeys.py</code></td><td>49</td><td>Shift+1..9 quick picks: <code>RegisterHotKey</code> only while the pick list is showing, released in every other state</td><td><code>PickKeys</code></td></tr>
-<tr><td class="k"><code>ipc.py</code></td><td>187</td><td>Per-user named pipe server/client with DACL, size cap and timeouts</td><td><code>Server</code>, <code>send</code></td></tr>
-<tr><td class="k"><code>ui.py</code></td><td>809</td><td>Popup, trim panel, settings dialog (+ the settings text table), icons, thumbnails</td><td><code>Popup</code>, <code>TrimPanel</code>, <code>SettingsDialog</code>, <code>SETTINGS_TEXT</code></td></tr>
-<tr><td class="k"><code>welcome.py</code></td><td>372</td><td>First-run / help window (imported only when shown)</td><td><code>Welcome</code>, <code>Switch</code></td></tr>
-<tr><td class="k"><code>shellmenu.py</code></td><td>132</td><td>HKCU "Convert to…" cascading verbs: install / uninstall / up-to-date check</td><td><code>install</code>, <code>uninstall</code></td></tr>
-<tr><td class="k"><code>prefs.py</code></td><td>77</td><td>Settings + smart chip order, sanitised on load, atomic writes</td><td><code>Prefs</code>, <code>DEFAULTS</code>, <code>LIMITS</code></td></tr>
-<tr><td class="k"><code>common.py</code></td><td>262</td><td>Paths, logging, safe exe lookup, command lines, autostart, state, docs/links, JSON I/O</td><td><code>find_exe</code>, <code>command_line</code>, <code>repair_autostart</code></td></tr>
+<tr><td class="k"><code>src\app.py</code></td><td>161</td><td>Entry point, single-instance mutex, CLI (<code>--convert</code>, <code>--trim</code>, <code>--welcome</code>, <code>--quit</code>, <code>--cleanup</code>), strict message validation</td><td><code>main</code>, <code>valid_msg</code>, <code>client</code></td></tr>
+<tr><td class="k"><code>src\tray.py</code></td><td>643</td><td>Qt application: tray menu, 25 ms poll, hover handling, job start/progress/done, trim, IPC dispatch, help/welcome</td><td><code>App</code>, <code>Bridge</code> (signals)</td></tr>
+<tr><td class="k"><code>src\locate.py</code></td><td>318</td><td>"Which file is under (x, y)": UIA hit test, folder path per Explorer window, selection</td><td><code>Locator</code>, <code>LookupWorker</code></td></tr>
+<tr><td class="k"><code>src\engine.py</code></td><td>1210</td><td>Format tables, allow-list, input validation, output reservation, all conversions, cancellation</td><td><code>targets_for</code>, <code>convert</code>, <code>CancelToken</code></td></tr>
+<tr><td class="k"><code>src\jobs.py</code></td><td>184</td><td>Batches, bounded pools (light/media/office), progress throttling, cancel</td><td><code>JobManager</code>, <code>Batch</code></td></tr>
+<tr><td class="k"><code>src\hotkeys.py</code></td><td>49</td><td>Shift+1..9 quick picks: <code>RegisterHotKey</code> only while the pick list is showing, released in every other state</td><td><code>PickKeys</code></td></tr>
+<tr><td class="k"><code>src\ipc.py</code></td><td>187</td><td>Per-user named pipe server/client with DACL, size cap and timeouts</td><td><code>Server</code>, <code>send</code></td></tr>
+<tr><td class="k"><code>src\ui.py</code></td><td>1129</td><td>Popup, trim panel, settings dialog (+ the settings text table), icons, thumbnails</td><td><code>Popup</code>, <code>TrimPanel</code>, <code>SettingsDialog</code>, <code>SETTINGS_TEXT</code></td></tr>
+<tr><td class="k"><code>src\welcome.py</code></td><td>371</td><td>First-run / help window (imported only when shown)</td><td><code>Welcome</code>, <code>Switch</code></td></tr>
+<tr><td class="k"><code>src\shellmenu.py</code></td><td>153</td><td>HKCU "Convert to…" cascading verbs: install / uninstall / up-to-date check</td><td><code>install</code>, <code>uninstall</code></td></tr>
+<tr><td class="k"><code>src\prefs.py</code></td><td>80</td><td>Settings + smart chip order, sanitised on load, atomic writes</td><td><code>Prefs</code>, <code>DEFAULTS</code>, <code>LIMITS</code></td></tr>
+<tr><td class="k"><code>src\common.py</code></td><td>299</td><td>Paths, logging, safe exe lookup, command lines, autostart, state, docs/links, JSON I/O</td><td><code>find_exe</code>, <code>command_line</code>, <code>repair_autostart</code></td></tr>
 <tr><td class="k"><code>tools/</code></td><td></td><td>Docs build (tables generated from code), mock-up drawing, release packaging</td><td><code>build_docs.py</code>, <code>release.py</code></td></tr>
 </tbody></table>
 <h3>Import discipline</h3>
@@ -994,7 +995,7 @@ actions are <code>webbrowser.open</code> for fixed <code>https://</code> project
 HKCU\Software\Microsoft\Windows\CurrentVersion\Run
     Recaster = "&lt;exe&gt;"                      (only when Start with Windows is on)
 HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F3B2A41-…}_is1   (Setup only)</code></pre>
-<p>When running from source, <code>&lt;exe&gt;</code> is <code>"…\pythonw.exe" "…\app.py"</code>. Every argument is quoted by <code>common.quote_arg</code> (arguments containing <code>"</code> or NUL are rejected). The menu is refreshed at start-up if it points at another launcher; the Run value is repaired only if its target no longer exists (moved portable folder) and is never switched on by itself.</p>
+<p>When running from source, <code>&lt;exe&gt;</code> is <code>"…\pythonw.exe" "…\src\app.py"</code>. Every argument is quoted by <code>common.quote_arg</code> (arguments containing <code>"</code> or NUL are rejected). The menu is refreshed at start-up if it points at another launcher; the Run value is repaired only if its target no longer exists (moved portable folder) and is never switched on by itself.</p>
 <h3>Files in %LOCALAPPDATA%\Recaster</h3>
 <table>
 <thead><tr><th>File</th><th>Format</th><th>Content / bounds</th></tr></thead>
@@ -1217,7 +1218,7 @@ On: re-encodes for an exact cut. You can still switch this per trim in the Trim 
 <pre><code>python -m pip install -r requirements-dev.txt     # pinned versions
 python -m pytest -q                               # pure-logic tests
 python tools\build_docs.py                        # optional: regenerate the guides (needs Edge or Chrome)
-build.bat C:\path\to\ffmpeg\bin                   # or: set HC_FFMPEG_DIR=... &amp; build.bat</code></pre>
+tools\build.bat C:\path\to\ffmpeg\bin             # or: set HC_FFMPEG_DIR=... &amp; tools\build.bat</code></pre>
 <ol class="steps">
 <li><b>PyInstaller one-folder, windowed</b> build with a version resource; unused Qt modules are excluded and pruned (QML, Quick, PDF, Network, WebEngine, translations).</li>
 <li><b><code>tools\release.py</code></b> copies the guides (PDF + offline HTML), <code>LICENSE</code>, <code>THIRD_PARTY_NOTICES.md</code>, <code>licenses\</code> and FFmpeg (into <code>bin\</code>, with its licence and a BUILD-INFO file derived from <code>ffmpeg -version</code>). Nothing is downloaded.</li>
@@ -1234,7 +1235,7 @@ build.bat C:\path\to\ffmpeg\bin                   # or: set HC_FFMPEG_DIR=... &a
 <h3>Unsigned binaries, SmartScreen and checksums</h3>
 <p>Releases are not Authenticode-signed (no certificate). Windows SmartScreen therefore shows "Windows protected your PC" until the file builds reputation; users choose <b>More info → Run anyway</b>. Verify downloads with <code>Get-FileHash .\Recaster-Setup.exe -Algorithm SHA256</code> against <code>SHA256SUMS.txt</code> from the same release.</p>
 <h3>CI</h3>
-<p><code>.github/workflows/release.yml</code> (windows-latest) runs the tests, downloads a pinned FFmpeg build, runs <code>build.bat</code> on a <code>v*</code> tag and attaches the three files to the GitHub release.</p>
+<p><code>.github/workflows/release.yml</code> (windows-latest) runs the tests, installs FFmpeg with Chocolatey, runs <code>tools\build.bat</code> on a <code>v*</code> tag and attaches the three files to the GitHub release.</p>
 </section>
 
 <!-- licensing -->
