@@ -15,6 +15,8 @@ A Windows tray app. Hold **Shift** over a file in File Explorer or on the Deskto
 formats and actions. Click one and the result is saved next to the original under a new name. Existing files are
 never overwritten. Everything runs on your PC.
 
+**Website and download page:** https://getrecaster.vercel.app
+
 ## Features
 - **Hover popup** with file name, size, a format badge and "Convert to" / "Actions" rows; tiny local thumbnails for pictures.
 - **Quick picks**: press 1 to 9 for the format with that number. Shows time left on long jobs and the size saved when done.
@@ -26,7 +28,7 @@ never overwritten. Everything runs on your PC.
 - Friendly and Technical guides bundled for offline reading.
 
 ## Quick install
-1. **Installer**: download `Recaster-Setup.exe` from [Releases](../../releases). Per-user, no admin rights.
+1. **Installer**: download `Recaster-Setup.exe` from [Releases](../../releases) or from the [download page](https://getrecaster.vercel.app). Per-user, no admin rights.
 2. **Portable**: download `Recaster-portable.zip`, unzip anywhere, run `Recaster.exe`.
 3. **From source**: install Python 3.10, `pip install -r requirements.txt`, then run `tools\Run-Recaster.bat`
    (or `pythonw src\app.py`). ffmpeg/ffprobe must be next to the app (`bin\`) or on `PATH`.
