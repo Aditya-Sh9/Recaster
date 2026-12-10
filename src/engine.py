@@ -43,10 +43,11 @@ PANDOC_OUT = {"md": "markdown", "html": "html", "docx": "docx", "txt": "plain", 
 WORD_SAVE = {"pdf": 17, "txt": 2, "docx": 16, "rtf": 6, "odt": 23}
 
 ACTION_LABELS = {"a:trim": "Trim", "a:audio": "MP3 audio", "a:compress": "Compress",
-                 "a:wa": "WhatsApp ≤16MB", "a:1080": "1080p", "a:720": "720p", "a:480": "480p"}
+                 "a:wa": "WhatsApp", "a:1080": "1080p", "a:720": "720p", "a:480": "480p"}
 VIDEO_ACTIONS = ["a:trim", "a:audio", "a:compress", "a:wa", "a:1080", "a:720", "a:480"]
 AUDIO_ACTIONS = ["a:trim"]
-MENU_EXCLUDED = {"a:trim"}  # needs user input; the right-click menu opens the trim panel instead
+# The right-click menu stays short (Windows caps a submenu at 16 entries): only these actions appear in it.
+MENU_ACTIONS = {"a:audio", "a:compress", "a:wa", "a:1080", "a:720", "a:480"}
 
 
 def _com_registered(progid):
@@ -135,9 +136,13 @@ def targets_for(ext):
 def actions_for(ext):
     ext = ext.lower().lstrip(".")
     if ext in VIDEO:
-        return list(VIDEO_ACTIONS)
+        return VIDEO_ACTIONS + extras.VIDEO_SHARE + extras.VIDEO_EDIT
     if ext in AUDIO:
-        return list(AUDIO_ACTIONS)
+        return AUDIO_ACTIONS + extras.AUDIO_EXTRA
+    if ext in extras.EDITABLE_IMAGES or (HAS_HEIF and ext in ("heic", "heif")):
+        return list(extras.IMAGE_ACTIONS)
+    if ext == "pdf":
+        return list(extras.PDF_ACTIONS)
     return []
 
 
@@ -146,7 +151,7 @@ def is_allowed(ext, target):
 
 
 def label(target):
-    return ACTION_LABELS.get(target) or target.upper()
+    return ACTION_LABELS.get(target) or extras.LABELS.get(target) or target.upper()
 
 
 CATS = {"image": {"png", "jpg", "jpeg", "webp", "bmp", "gif", "ico", "tiff", "heic"},
@@ -166,7 +171,7 @@ def category(target_or_ext):
 def pool_for(src, target):
     """Which bounded worker pool a job should run in."""
     ext = os.path.splitext(src)[1].lower().lstrip(".")
-    if target.startswith("a:") or ext in VIDEO | AUDIO or (ext == "gif" and target not in ("png", "pdf", "jpg", "webp")):
+    if ext in VIDEO | AUDIO or (ext == "gif" and target not in ("png", "pdf", "jpg", "webp")):
         return "media"
     if ext in DOC_PPT | DOC_XLS or _uses_word(ext, target):
         return "office"
@@ -510,37 +515,6 @@ def act_compress(src, crf, dst, progress, token):
         v = ["-c:v", "libx264", "-preset", "faster", "-crf", str(crf), "-pix_fmt", "yuv420p"]
     _ffmpeg([], src, ["-map", "0:v:0", "-map", "0:a?", "-vf", EVEN] + v +
             ["-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"], dst, dur, progress, token)
-
-
-WA_LIMIT = 16_000_000  # bytes
-
-
-def act_whatsapp(src, dst, progress, token):
-    """Fit under 16 MB by bitrate math (no two-pass): bitrate = budget / duration, retry smaller if over."""
-    dur, codecs, h, _ = probe(src)
-    if not codecs.get("video") or dur <= 0:
-        raise RuntimeError("No video track / unknown duration")
-    factor = 1.0
-    for attempt in range(3):
-        total_kbps = WA_LIMIT * 8 * 0.94 * factor / dur / 1000
-        a_kbps = (0 if not codecs.get("audio") else 96 if total_kbps > 600 else 64 if total_kbps > 250 else 32)
-        v_kbps = int(total_kbps - a_kbps)
-        if v_kbps < 60:
-            raise RuntimeError(f"Too long to fit 16 MB ({int(dur // 60)} min)")
-        height = 720 if v_kbps >= 1400 else 540 if v_kbps >= 800 else 480 if v_kbps >= 450 else 360
-        if has_nvenc():
-            v = ["-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-b:v", f"{v_kbps}k", "-maxrate", f"{v_kbps}k",
-                 "-bufsize", f"{v_kbps * 2}k"]
-        else:
-            v = ["-c:v", "libx264", "-preset", "veryfast", "-b:v", f"{v_kbps}k", "-maxrate", f"{v_kbps}k",
-                 "-bufsize", f"{v_kbps * 2}k"]
-        aargs = ["-c:a", "aac", "-b:a", f"{a_kbps}k", "-ac", "2"] if a_kbps else ["-an"]
-        _ffmpeg([], src, ["-map", "0:v:0", "-map", "0:a?"] + _scale_h(height) + v + ["-pix_fmt", "yuv420p"] + aargs +
-                ["-movflags", "+faststart"], dst, dur, progress, token)
-        if os.path.getsize(dst) <= WA_LIMIT:
-            return
-        factor *= 0.85 * WA_LIMIT / os.path.getsize(dst)
-    raise RuntimeError("Could not get under 16 MB")
 
 
 # ---------- trim ----------
@@ -1081,10 +1055,18 @@ def conv_excel(src, ext_out, dst, token):
 
 
 # ---------------- dispatcher ----------------
+_LEGACY_ACTIONS = {"a:trim", "a:audio", "a:compress", "a:1080", "a:720", "a:480"}
+
+
+def uses_extras(ext_in, target):
+    """Share presets, image/PDF edits and the other 1.1 actions live in extras.py."""
+    return target.startswith("a:") and target not in _LEGACY_ACTIONS
+
+
 def output_name(stem, target):
     if target == "a:audio":
         return stem, "mp3"
-    suffix = {"a:compress": " (compressed)", "a:wa": " (WhatsApp)", "a:1080": " (1080p)", "a:720": " (720p)",
+    suffix = {"a:compress": " (compressed)", "a:1080": " (1080p)", "a:720": " (720p)",
               "a:480": " (480p)", "a:trim": " (trimmed)"}.get(target)
     return (stem + suffix, None) if suffix else (stem, target)
 
@@ -1099,9 +1081,13 @@ def convert(src, target, progress=lambda f: None, token=None, opts=None):
     if not is_allowed(ext_in, target):
         raise BadInput("Format not allowed")
     folder, name = os.path.split(src)
-    stem, ext_out = output_name(os.path.splitext(name)[0], target)
-    if ext_out is None:  # actions keep a sensible container
-        ext_out = ext_in if target == "a:trim" else "mp4"
+    extra = uses_extras(ext_in, target)
+    if extra:
+        stem, ext_out = extras.output_spec(os.path.splitext(name)[0], ext_in, target, opts)
+    else:
+        stem, ext_out = output_name(os.path.splitext(name)[0], target)
+        if ext_out is None:  # actions keep a sensible container
+            ext_out = ext_in if target == "a:trim" else "mp4"
     created = []
     tmpdir = None
     main = None
@@ -1109,14 +1095,14 @@ def convert(src, target, progress=lambda f: None, token=None, opts=None):
         token.check()
         dst = reserve_output(folder, stem, ext_out, created)
         log.debug("convert %s -> %s (%s)", short(src), target, short(dst))
-        if target == "a:trim":
+        if extra:
+            main = extras.run(src, ext_in, target, dst, opts, progress, token, created)
+        elif target == "a:trim":
             act_trim(src, ext_in, opts, dst, progress, token)
         elif target == "a:audio":
             conv_media(src, ext_in, "mp3", dst, progress, token)
         elif target == "a:compress":
             act_compress(src, int(opts.get("crf", 28)), dst, progress, token)
-        elif target == "a:wa":
-            act_whatsapp(src, dst, progress, token)
         elif target in ("a:1080", "a:720", "a:480"):
             act_resize(src, int(target[2:]), dst, progress, token)
         elif ext_in == "pdf":
@@ -1208,3 +1194,6 @@ def recycle_original(src, out):
     except Exception:
         log.error("could not recycle original", exc_info=True)
         return False
+
+
+import extras  # noqa: E402  (at the end: extras imports this module's helpers)

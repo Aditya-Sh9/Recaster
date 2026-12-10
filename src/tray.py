@@ -9,7 +9,7 @@ from app import valid_msg, MAX_BATCH
 user32 = ctypes.windll.user32
 
 # ---------------- the tray app ----------------
-from PySide6.QtCore import Qt, QTimer, Signal, QObject
+from PySide6.QtCore import Qt, QTimer, Signal, QObject, QUrl, QMimeData
 from PySide6.QtGui import QCursor, QIcon, QAction
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon, QMenu
 
@@ -24,6 +24,8 @@ class Bridge(QObject):
     done = Signal(object)
     ipc_msg = Signal(object)
     duration = Signal(str, float)
+    info = Signal(str, object)
+    sha = Signal(str, str)
 
 
 class App:
@@ -47,9 +49,13 @@ class App:
         self.br.progress.connect(self.on_progress)
         self.br.done.connect(self.on_done)
         self.br.duration.connect(self.on_duration)
+        self.br.info.connect(self.on_info)
+        self.br.sha.connect(self.on_sha)
 
         self.popup = ui.Popup()
         self.popup.pick.connect(self.on_pick)
+        self.popup.info_wanted.connect(self.read_info)
+        self.popup.sha_wanted.connect(self.copy_sha)
         import hotkeys
         self.keys = hotkeys.HotKeys(self.popup.pick_index)
         self.qa.installNativeEventFilter(self.keys)
@@ -59,6 +65,7 @@ class App:
         self.popup.reveal.connect(lambda: self.reveal(self.popup.reveal_path))
         self.popup.open_file.connect(lambda: self.open_output(self.popup.reveal_path))
         self.trim = None
+        self.ask = None
         self.settings_dlg = None
         self.welcome = None  # created lazily (welcome.py is only imported when shown)
         self.thumbs = ui.Thumbs()
@@ -350,7 +357,8 @@ class App:
         in_zone = self._in(self.zone, x, y)
 
         # 1) ask which file is under the cursor (only while Shift is HELD, never on the press itself)
-        hover_ok = self.prefs.settings["hover_enabled"] and not (self.trim and self.trim.isVisible())
+        asking = (self.trim and self.trim.isVisible()) or (self.ask and self.ask.isVisible())
+        hover_ok = self.prefs.settings["hover_enabled"] and not asking
         if self.armed and hover_ok and not p.busy and not p.menu_open and not in_pop and not (picking and in_zone):
             lx, ly = self.last_req
             if not was_armed or abs(x - lx) + abs(y - ly) >= MOVE_PX:
@@ -443,7 +451,9 @@ class App:
         if self.zone:
             dpr = (QApplication.screenAt(lc) or QApplication.primaryScreen()).devicePixelRatio() or 1.0
             anchor = (lc.y() + (self.zone[1] - cy) / dpr, lc.y() + (self.zone[3] - cy) / dpr)  # file top/bottom, logical px
-        self.popup.show_for(path, files, targets, actions, lc, size, anchor)
+        import extras
+        top = self.prefs.top(ext, targets + actions, extras.top_defaults(ext, targets))
+        self.popup.show_for(path, files, targets, actions, lc, size, anchor, top)
         self.shown_at = time.time()
         if len(files) == 1 and self.prefs.get("thumbnails"):
             self.thumbs.request(path)  # images only; async; never for video
@@ -458,11 +468,11 @@ class App:
         user32.GetWindowRect(h, ctypes.byref(r))
         ex = user32.GetWindowLongW(h, -20)
         chips = []
-        for b in p.chips_conv + p.chips_act + [p.btn_cancel, p.btn_show]:
+        for b in p.chips + list(p.tab_btns.values()) + [p.btn_cancel, p.btn_show]:
             if b.isVisible():
                 g = b.rect().center()
                 c = b.mapToGlobal(g)
-                chips.append("%s@%d,%d" % (b.property("t") or b.text().split()[-1].lower(), c.x(), c.y()))
+                chips.append("%s@%d,%d" % (b.property("t") or getattr(b, "key", None) or b.text().split()[-1].lower(), c.x(), c.y()))
         log.debug("popup state=%s visible=%s win32visible=%s opacity=%.2f topmost=%s rect=(%d,%d,%d,%d) dpr=%.2f chips=%s",
                   p.state, p.isVisible(), bool(user32.IsWindowVisible(h)), p.fx.opacity() if p.fx.isEnabled() else 1.0,
                   bool(ex & 0x8), r.left, r.top, r.right, r.bottom, p.devicePixelRatioF(), " ".join(chips))
@@ -475,6 +485,10 @@ class App:
         if target == "a:trim":
             self.popup.hide()
             self.open_trim(files)
+            return
+        if target in ("a:size", "a:pages"):
+            self.popup.hide()
+            self.open_ask(target, files)
             return
         self.start(files, target, {}, "hover")
 
@@ -496,9 +510,16 @@ class App:
 
     def _verb(self, t):
         e = self.engine
-        return {"a:trim": "Trimming", "a:compress": "Compressing", "a:wa": "Making WhatsApp video",
-                "a:audio": "Extracting audio"}.get(t) or ("Resizing to " + e.label(t) if t in ("a:1080", "a:720", "a:480")
-                                                         else "Converting to " + t.upper())
+        import extras
+        if t in extras.SHARE:
+            return "Preparing for " + {"a:square": "a square post", "a:web": "the web", "a:email": "email"}.get(t, e.label(t))
+        if t in extras.ROTATE:
+            return "Rotating"
+        if t in extras.RESIZE or t in ("a:1080", "a:720", "a:480"):
+            return "Resizing"
+        return {"a:trim": "Trimming", "a:compress": "Compressing", "a:small": "Compressing",
+                "a:audio": "Extracting audio", "a:strip": "Removing metadata", "a:size": "Shrinking",
+                "a:pages": "Saving pages", "a:split": "Splitting pages"}.get(t) or "Converting to " + t.upper()
 
     def _title(self, b):
         return self._verb(b.target) if b.n == 1 else f"{min(b.done + 1, b.n)}/{b.n}  ·  {self._verb(b.target)}"
@@ -565,9 +586,13 @@ class App:
             sub = ", ".join(bits) or "Saved next to the originals"
         if b.token.notes and b.ok:
             sub = b.token.notes[0]
+        import extras
+        copied = bool(b.target in extras.SHARE and b.ok and self.copy_files(b.outputs))
+        if copied:
+            title = "Copied. Press Ctrl+V to send" if b.ok == 1 else f"{b.ok} files copied. Press Ctrl+V"
         shown = self.popup.batch_id == b.id and self.popup.isVisible()
         if shown:
-            self.popup.show_done(ok, title, sub[:60], b.outputs[0] if b.outputs else None, openable=(b.n == 1 and b.ok and bool(b.outputs) and os.path.isfile(b.outputs[0])))
+            self.popup.show_done(ok, title, sub[:60], b.outputs[0] if b.outputs else None, openable=(b.n == 1 and b.ok and bool(b.outputs) and os.path.isfile(b.outputs[0])), hold=5000 if copied else 0)
             self.done_fg = user32.GetForegroundWindow()
             if common.DEBUG:
                 QTimer.singleShot(150, self.log_popup_state)
@@ -576,6 +601,72 @@ class App:
             if not (b.cancelled and not b.ok and not b.failed):  # the user cancelled: no need to tell them
                 self.tray.showMessage("Recaster", f"{title}\n{sub}"[:200], self.icon, 5000)
         log.debug("done batch %d ok=%d failed=%d cancelled=%d", b.id, b.ok, b.failed, b.cancelled)
+
+    # ---------------- clipboard, size/pages panel, file info ----------------
+    @staticmethod
+    def copy_files(paths):
+        """Put the files themselves on the clipboard, so Ctrl+V attaches them in a chat or mail."""
+        urls = [QUrl.fromLocalFile(p) for p in paths if os.path.isfile(p)]
+        if not urls:
+            return False
+        cb = QApplication.clipboard()
+        for _ in range(6):          # another program may be holding the clipboard for a moment
+            data = QMimeData()
+            data.setUrls(urls)
+            cb.setMimeData(data)
+            if cb.ownsClipboard() and cb.mimeData().hasUrls():
+                return True
+            time.sleep(0.05)
+        log.error("could not put the file on the clipboard")
+        return False
+
+    def open_ask(self, target, files):
+        if self.ask is None:
+            self.ask = self.ui.AskPanel()
+            self.ask.accepted.connect(lambda t, opts: self.start(list(self.ask.files), t, opts, "hover"))
+        self.ask.open_for(target, files, QCursor.pos())
+
+    def read_info(self, path):
+        files = list(self.files)
+
+        def work():
+            import extras
+            if len(files) > 1:
+                total = 0
+                for one in files:
+                    try:
+                        total += os.path.getsize(one)
+                    except OSError:
+                        pass
+                rows = [("Files", str(len(files))), ("Total size", extras.human(total))]
+            else:
+                rows = extras.inspect(path)
+            self.br.info.emit(path, rows)
+        threading.Thread(target=work, daemon=True, name="info").start()
+
+    def on_info(self, path, rows):
+        if self.popup.state == "pick" and self.popup.tab == "info":
+            self.popup.set_info(path, rows)
+
+    def copy_sha(self, path):
+        self.popup.btn_sha.setText("Reading file…")
+
+        def work():
+            import extras
+            try:
+                digest = extras.sha256(path)
+            except OSError:
+                digest = ""
+            self.br.sha.emit(path, digest)
+        threading.Thread(target=work, daemon=True, name="sha").start()
+
+    def on_sha(self, path, digest):
+        if digest:
+            QApplication.clipboard().setText(digest)
+        self.popup.btn_sha.setText("Copied ✓" if digest else "Could not read the file")
+        QTimer.singleShot(1600, lambda: self.popup.btn_sha.setText("Copy SHA-256"))
+        if digest and not (self.popup.isVisible() and self.popup.path == path):
+            self.tray.showMessage("Recaster", "SHA-256 copied to the clipboard", self.icon, 3000)
 
     # ---------------- trim ----------------
     def open_trim(self, files):

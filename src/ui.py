@@ -1,7 +1,7 @@
 """Recaster UI widgets: hover popup, trim panel, settings dialog, tray icon art, image thumbnails.
 
-Widgets are created once and reused; chips come from a pool that only grows (to the largest count
-ever needed, ~10), so showing the popup never allocates or deletes widgets.
+Widgets are created once and reused; the popup's buttons come from a pool that only grows (to the largest
+count ever needed, 9), so showing the popup never allocates or deletes widgets.
 """
 import os, threading, logging
 from collections import OrderedDict
@@ -62,15 +62,16 @@ QLabel#sub { color: @muted@; font-size: 11px; }
 QLabel#hint { color: @hint@; font-size: 11px; }
 QLabel#err { color: @err@; font-size: 11px; }
 QFrame#hair { background: @hair@; border: none; min-height: 1px; max-height: 1px; }
-QPushButton#chip { color: @chip_text@; background: @chip_fill@; border: 1px solid @chip_edge@;
-  border-radius: 7px; padding: 0 10px; min-height: 28px; font-family: '@M@'; font-size: 11px; font-weight: 600; }
-QPushButton#chip[lead="true"] { color: @lead_text@; background: @lead_fill@; border-color: @lead_edge@; }
-QPushButton#chip:hover, QPushButton#chip[lead="true"]:hover { background: @acc@; border-color: @acc_hi@; color: @on_acc@; }
-QPushButton#chip:pressed, QPushButton#chip[lead="true"]:pressed { background: @acc_press@; }
-QPushButton#act { color: @act_text@; background: transparent; border: 1px solid transparent; border-radius: 7px;
-  padding: 0 10px 0 8px; min-height: 28px; font-size: 11px; font-weight: 600; text-align: left; }
-QPushButton#act:hover { background: @act_hover_fill@; color: @act_hover_text@; }
-QPushButton#act:pressed { background: @act_press@; }
+QPushButton#tile { color: @chip_text@; background: @chip_fill@; border: 1px solid @chip_edge@;
+  border-radius: 8px; padding: 0 8px; min-height: 32px; max-height: 32px; font-size: 12px; font-weight: 600; text-align: left; }
+QPushButton#tile:hover { background: @acc@; border-color: @acc_hi@; color: @on_acc@; }
+QPushButton#tile:pressed { background: @acc_press@; }
+QPushButton#tab { color: @muted@; background: transparent; border: none; border-bottom: 2px solid transparent;
+  padding: 0 2px; min-height: 26px; font-size: 11px; font-weight: 600; }
+QPushButton#tab:hover { color: @text@; }
+QPushButton#tab[on="true"] { color: @text@; border-bottom-color: @acc@; }
+QLabel#key { color: @muted@; font-size: 11px; }
+QLabel#value { color: @text@; font-size: 11px; }
 QPushButton#btn { color: @text@; background: @btn_fill@; border: 1px solid @btn_edge@;
   border-radius: 7px; padding: 0 12px; min-height: 26px; font-size: 11px; font-weight: 600; }
 QPushButton#btn:hover { background: @btn_hover@; }
@@ -399,6 +400,8 @@ class Frame(QWidget):
         apply_theme(system_theme())
         if self._css_name != THEME_NAME:
             self._css_name = THEME_NAME
+            for w in [self] + self.findChildren(QWidget):   # a widget never polished would keep the old colours
+                w.ensurePolished()
             self.setStyleSheet(CSS)
             self._retheme()
 
@@ -438,7 +441,57 @@ class Frame(QWidget):
         self.move(x, y)
 
 
-ACTION_ICON = {"a:trim": "trim", "a:audio": "audio", "a:compress": "compress", "a:wa": "share", "resize": "resize"}
+TAB_NAMES = {"top": "Most used", "convert": "Convert", "share": "Share", "edit": "Edit", "info": "Info"}
+MENUS = {"resize": ("Resize", ("a:1080", "a:720", "a:480", "a:r75", "a:r50", "a:r25")),
+         "rotate": ("Rotate", ("a:rotr", "a:rotl", "a:rot180"))}
+SHARE_ORDER = ("a:wa", "a:discord", "a:twitter", "a:email", "a:square", "a:web")
+
+
+def button_label(t):
+    """Text for a target standing on its own (the Most used tab)."""
+    if t.startswith("menu:"):
+        return MENUS[t[5:]][0] + "…"
+    if t.startswith("a:"):
+        if t in ("a:1080", "a:720", "a:480"):
+            return "Resize " + engine.label(t)
+        return {"a:trim": "Trim…"}.get(t) or engine.label(t)
+    return "To " + t.upper()
+
+
+def build_tabs(targets, actions, top):
+    """-> {tab: [(id, label)]} in display order. Empty tabs are left out; "info" is always there. Pure."""
+    acts = set(actions)
+    tabs = {}
+    if top:
+        tabs["top"] = [(t, button_label(t)) for t in top][:6]
+    if targets:
+        tabs["convert"] = [(t, t.upper()) for t in targets][:9]
+    share = [(a, engine.label(a)) for a in SHARE_ORDER if a in acts]
+    if share:
+        tabs["share"] = share
+    edit = [(a, button_label(a)) for a in ("a:trim", "a:compress", "a:small", "a:pages", "a:split") if a in acts]
+    edit += [("menu:" + key, name + "…") for key, (name, ids) in MENUS.items() if acts.intersection(ids)]
+    edit += [(a, engine.label(a)) for a in ("a:strip", "a:size") if a in acts]
+    if edit:
+        tabs["edit"] = edit[:6]
+    tabs["info"] = []
+    return tabs
+
+
+class TabButton(QPushButton):
+    """A tab that opens as soon as the pointer is on it (no click needed)."""
+    entered = Signal(str)
+
+    def __init__(self, key):
+        super().__init__(TAB_NAMES[key], objectName="tab")
+        self.key = key
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.NoFocus)
+        self.clicked.connect(lambda: self.entered.emit(self.key))
+
+    def enterEvent(self, e):
+        self.entered.emit(self.key)
+        super().enterEvent(e)
 
 
 class Popup(Frame):
@@ -449,8 +502,10 @@ class Popup(Frame):
     active = Signal(int)        # entered "pick" with N number-key targets: register Shift+1..N
     inactive = Signal()         # left the "pick" state (hide, dismiss, progress...): release the Shift+digit keys
 
-    COLS = 6
-    ACOLS = 3
+    info_wanted = Signal(str)   # the Info tab was opened for this path
+    sha_wanted = Signal(str)
+
+    BODY_W, BODY_H = 308, 136   # fixed, so the popup never changes size (or moves) when you switch tabs
 
     def __init__(self):
         super().__init__()
@@ -482,18 +537,58 @@ class Popup(Frame):
         lay.addLayout(head)
 
         self.hair1 = self._hair()
-        self.sec_conv = QLabel("Convert to", objectName="hint")
-        lay.addWidget(self.sec_conv)
-        self.grid_conv = QGridLayout()
-        self.grid_conv.setSpacing(5)
-        lay.addLayout(self.grid_conv)
-        self.hair2 = self._hair()
-        self.sec_act = QLabel("", objectName="hint")   # no label: the icons say it; kept as a hidden spacer anchor
-        self.sec_act.hide()
-        self.grid_act = QGridLayout()
-        self.grid_act.setSpacing(3)
-        lay.addLayout(self.grid_act)
-        self.chips_conv, self.chips_act = [], []
+        self.tabbar = QWidget()
+        self.tabbar.setFixedWidth(self.BODY_W)
+        row = QHBoxLayout(self.tabbar)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(12)
+        self.tab_btns = {}
+        for key in TAB_NAMES:
+            b = TabButton(key)
+            b.entered.connect(self.show_tab)
+            row.addWidget(b)
+            self.tab_btns[key] = b
+        row.addStretch(1)
+        lay.addWidget(self.tabbar)
+
+        self.body = QWidget()
+        self.body.setFixedSize(self.BODY_W, self.BODY_H)
+        bl = QVBoxLayout(self.body)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.setSpacing(0)
+        self.grid_box = QWidget()
+        self.grid = QGridLayout(self.grid_box)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setSpacing(6)
+        bl.addWidget(self.grid_box)
+        self.info_box = QWidget()
+        ig = QGridLayout(self.info_box)
+        ig.setContentsMargins(0, 0, 0, 0)
+        ig.setHorizontalSpacing(12)
+        ig.setVerticalSpacing(1)
+        ig.setColumnStretch(1, 1)
+        self.info_rows = []
+        for i in range(5):
+            k, v = QLabel(objectName="key"), QLabel(objectName="value")
+            ig.addWidget(k, i, 0)
+            ig.addWidget(v, i, 1)
+            self.info_rows.append((k, v))
+        self.btn_sha = QPushButton("Copy SHA-256", objectName="btn")
+        self.btn_sha.setCursor(Qt.PointingHandCursor)
+        self.btn_sha.setFocusPolicy(Qt.NoFocus)
+        self.btn_sha.clicked.connect(lambda: self.sha_wanted.emit(self.path))
+        ig.addWidget(self.btn_sha, 5, 0, 1, 2, Qt.AlignLeft)
+        bl.addWidget(self.info_box)
+        bl.addStretch(1)
+        self.foot = QLabel("Saves a copy and puts it on your clipboard", objectName="hint")
+        bl.addWidget(self.foot)
+        lay.addWidget(self.body)
+        self.chips = []
+        self._button(8)                       # the whole pool up front (never more than 9 buttons)
+        for b in self.chips:
+            self.grid.addWidget(b, 0, 0)
+            b.hide()
+        self.tabs, self.tab, self.files = {}, "top", []
 
         # progress / done row
         self.bar = QProgressBar()
@@ -517,11 +612,15 @@ class Popup(Frame):
         btns.addWidget(self.btn_open)
         lay.addLayout(btns)
 
-        self.resize_menu = QMenu(self)
-        self.resize_menu.setStyleSheet(CSS)
-        for h in ("a:1080", "a:720", "a:480"):
-            a = self.resize_menu.addAction(engine.label(h))
-            a.triggered.connect(lambda _=False, h=h: self.pick.emit(h))
+        self.menus = {}
+        for key, (_, ids) in MENUS.items():
+            m = self.menus[key] = QMenu(self)
+            m.setStyleSheet(CSS)
+            for t in ids:
+                a = m.addAction(button_label(t))
+                a.setData(t)
+                a.triggered.connect(lambda _=False, t=t: self.pick.emit(t))
+        self.actions_ok = set()
         self.menu_open = False
 
         # One authored moment: a soft 175 ms fade + 4 px settle toward the file on enter, a quicker 125 ms fade on leave.
@@ -557,12 +656,13 @@ class Popup(Frame):
         self.hide_timer.timeout.connect(self.hide)
 
     def pick_index(self, i):
-        """Shift+digit: choose the i-th format chip."""
+        """Shift+digit: press the i-th button of the open tab."""
         if self.state == "pick" and 0 <= i < len(self.key_ids):
-            self.pick.emit(self.key_ids[i])
+            self._choose(self.key_ids[i], self.chips[i])
 
     def _retheme(self):
-        self.resize_menu.setStyleSheet(CSS)
+        for m in self.menus.values():
+            m.setStyleSheet(CSS)
 
     def _hair(self):
         h = QFrame(objectName="hair")
@@ -570,66 +670,81 @@ class Popup(Frame):
         self.lay.addWidget(h)
         return h
 
-    # ---- chips ----
-    def _chip(self, pool, grid, i, kind):
-        while len(pool) <= i:
-            b = QPushButton(objectName=kind)
+    # ---- tabs and buttons ----
+    def _choose(self, t, button):
+        if not t.startswith("menu:"):
+            self.pick.emit(t)
+            return
+        m = self.menus[t[5:]]
+        for a in m.actions():
+            a.setVisible(a.data() in self.actions_ok)
+        self.menu_open = True
+        try:
+            m.exec(button.mapToGlobal(QPoint(0, button.height() + 2)))
+        finally:
+            self.menu_open = False
+
+    def _button(self, i):
+        while len(self.chips) <= i:
+            b = QPushButton(objectName="tile")
             b.setCursor(Qt.PointingHandCursor)
             b.setFocusPolicy(Qt.NoFocus)
-            b.clicked.connect(lambda _=False, b=b: self._chip_clicked(b))
-            n = len(pool)
-            cols = self.COLS if kind == "chip" else self.ACOLS
-            grid.addWidget(b, n // cols, n % cols)
-            if kind == "act":
-                b.setIconSize(QSize(16, 16))
-            pool.append(b)
-        return pool[i]
+            b.setIconSize(QSize(8, 11))
+            b.clicked.connect(lambda _=False, b=b: self._choose(b.property("t"), b))
+            self.chips.append(b)
+        return self.chips[i]
 
-    def _chip_clicked(self, b):
-        t = b.property("t")
-        if t == "resize":
-            self.menu_open = True
-            try:
-                self.resize_menu.exec(b.mapToGlobal(QPoint(0, b.height() + 2)))
-            finally:
-                self.menu_open = False
+    def show_tab(self, key):
+        if key not in self.tabs or self.menu_open:
             return
-        self.pick.emit(t)
-
-    @staticmethod
-    def _set_prop(b, name, val):
-        if b.property(name) != val:
-            b.setProperty(name, val)
-            b.style().unpolish(b)
-            b.style().polish(b)
-
-    def _fill(self, pool, grid, items, kind):
-        for i, (t, text, icon) in enumerate(items):
-            b = self._chip(pool, grid, i, kind)
-            b.setText(text)
-            b.setProperty("t", t)
-            if kind == "chip":
-                self._set_prop(b, "lead", i == 0)          # first = the format you pick most
-                if i < 9:                                   # Shift+<digit> picks it; shown as a quiet digit
-                    b.setIcon(QIcon(digit_pm(i + 1)))
-                    b.setIconSize(QSize(8, 11))
-                else:
-                    b.setIcon(QIcon())
-            elif icon:
-                b.setIcon(QIcon(glyph(icon, THEME["icon"], 16)))
-            b.show()
-        for b in pool[len(items):]:
+        self.tab = key
+        for k, b in self.tab_btns.items():
+            on = "true" if k == key else "false"
+            if b.property("on") != on:
+                b.setProperty("on", on)
+                b.style().unpolish(b)
+                b.style().polish(b)
+        items = self.tabs[key]
+        cols = 3 if len(items) > 6 else 2
+        width = (self.BODY_W - 6 * (cols - 1)) // cols
+        for b in self.chips:
+            self.grid.removeWidget(b)
             b.hide()
+        self.grid_box.setVisible(key != "info")
+        self.info_box.setVisible(key == "info")
+        self.foot.setVisible(key == "share")
+        for i, (t, text) in enumerate(items):
+            b = self._button(i)
+            b.setText(" " + text)
+            b.setProperty("t", t)
+            b.setIcon(QIcon(digit_pm(i + 1)))
+            b.setFixedWidth(width)
+            self.grid.addWidget(b, i // cols, i % cols, Qt.AlignLeft)
+            b.show()
+        self.key_ids = [t for t, _ in items][:9]
+        if self.state == "pick":
+            self.active.emit(len(self.key_ids))
+        if key == "info":
+            self.btn_sha.setVisible(len(self.files) == 1)
+            self.set_info(self.path, [("", "Reading…")])
+            self.info_wanted.emit(self.path)
+
+    def set_info(self, path, rows):
+        if path != self.path:
+            return
+        for i, (k, v) in enumerate(self.info_rows):
+            have = i < len(rows)
+            k.setVisible(have)
+            v.setVisible(have)
+            if have:
+                k.setText(rows[i][0])
+                v.setText(rows[i][1])
 
     def _set_mode(self, mode):
         picking = mode == "pick"
-        has_c, has_a = bool(self.sec_conv.property("has")), bool(self.sec_act.property("has"))
-        self.sec_conv.setVisible(picking and has_c)
-        self.hair1.setVisible(picking and (has_c or has_a))
-        self.hair2.setVisible(picking and has_c and has_a)
-        if not picking:
-            for b in self.chips_conv + self.chips_act:
-                b.hide()
+        self.hair1.setVisible(picking)
+        self.tabbar.setVisible(picking)
+        self.body.setVisible(picking)
         self.bar.setVisible(mode == "progress")
         self.btn_cancel.setVisible(mode == "progress")
         self.btn_show.setVisible(mode == "done" and bool(self.reveal_path))
@@ -640,13 +755,15 @@ class Popup(Frame):
             self.key_ids = []
             self.inactive.emit()
 
-    def show_for(self, path, files, targets, actions, pos, size_text="", anchor=None):
-        """files: list of paths (len>1 = batch). anchor = (file_top, file_bottom) in logical px, or None."""
+    def show_for(self, path, files, targets, actions, pos, size_text="", anchor=None, top=()):
+        """files: list of paths (len>1 = batch). anchor = (file_top, file_bottom) in logical px, or None.
+        top: the ids for the "Most used" tab, which opens first."""
         self.refresh_theme()
         self.hide_timer.stop()
         self.reveal_path = None
         self.batch_id = None
         self.path = path
+        self.files = list(files)
         ext = os.path.splitext(path)[1].lower().lstrip(".")
         if len(files) > 1:
             exts = {os.path.splitext(f)[1].lower().lstrip(".") for f in files}
@@ -658,23 +775,12 @@ class Popup(Frame):
             self.title.setText(name if len(name) <= 38 else name[:24] + "…" + name[-12:])
             self.sub.setText(f"{ext.upper()}  ·  {size_text}" if size_text else ext.upper())
             self.icon.setPixmap(ext_badge(ext))
-        conv = [(t, t.upper(), None) for t in targets]
-        acts, resize_added = [], False
-        for a in actions:
-            if a in ("a:1080", "a:720", "a:480"):
-                if not resize_added:
-                    acts.append(("resize", "Resize…", ACTION_ICON["resize"]))
-                    resize_added = True
-                continue
-            short = {"a:audio": "MP3", "a:wa": "WhatsApp"}.get(a, engine.label(a))
-            acts.append((a, short, ACTION_ICON.get(a)))
-        self.sec_conv.setProperty("has", bool(conv))
-        self.sec_act.setProperty("has", bool(acts))
-        self._fill(self.chips_conv, self.grid_conv, conv, "chip")
-        self._fill(self.chips_act, self.grid_act, acts, "act")
+        self.actions_ok = set(actions)
+        self.tabs = build_tabs(targets, actions, top)
+        for k, b in self.tab_btns.items():
+            b.setVisible(k in self.tabs)
         self._set_mode("pick")
-        self.key_ids = [t for t, _, _ in conv][:9]
-        self.active.emit(len(self.key_ids))
+        self.show_tab(next(iter(self.tabs)))
         self.adjustSize()
         if anchor:
             self.place_anchored(pos, *anchor)
@@ -750,7 +856,7 @@ class Popup(Frame):
         self.sub.setText(sub)
         self.bar.setValue(int(frac * 1000))
 
-    def show_done(self, ok, title, sub, reveal_path=None, openable=False):
+    def show_done(self, ok, title, sub, reveal_path=None, openable=False, hold=0):
         self.reveal_path = reveal_path
         self.openable = bool(openable and ok)
         self.icon.setPixmap(tile(icon="check", fg=THEME["on_go"], solid=THEME["go"]) if ok
@@ -760,7 +866,7 @@ class Popup(Frame):
         self._set_mode("done")
         self.adjustSize()
         self.clamp()
-        self.hide_timer.setInterval(3000 if ok else 4500)
+        self.hide_timer.setInterval(hold or (3000 if ok else 4500))
         self.hide_timer.start()
 
     def hideEvent(self, e):
@@ -919,6 +1025,98 @@ class TrimPanel(Frame):
         self.accepted.emit({"mode": self.mode, "a": a, "b": b, "precise": self.precise.isChecked()})
 
 
+# ---------------- "under a size" / "pick pages" panel ----------------
+class AskPanel(Frame):
+    """One question, a few ready answers, one text field. Needs keyboard focus, like the Trim panel."""
+    accepted = Signal(str, dict)            # target, opts
+
+    SIZES = ["100 KB", "200 KB", "500 KB", "1 MB", "5 MB"]
+    KINDS = {"a:size": ("Make it fit under", "or type: 300 KB, 2 MB", "Make it fit"),
+             "a:pages": ("Which pages to keep?", "e.g. 1-3, 5", "Save pages")}
+
+    def __init__(self):
+        super().__init__()
+        self.setWindowFlags(Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.NoDropShadowWindowHint)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        init_fonts()
+        self._css_name = THEME_NAME
+        self.setStyleSheet(CSS)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(SHADOW + 14, SHADOW + 12, SHADOW + 14, SHADOW + 12)
+        lay.setSpacing(8)
+        lay.setSizeConstraint(QVBoxLayout.SetFixedSize)
+        self.title = QLabel(objectName="title")
+        self.sub = QLabel(objectName="sub")
+        lay.addWidget(self.title)
+        lay.addWidget(self.sub)
+        self.presets = QWidget()
+        pr = QHBoxLayout(self.presets)
+        pr.setContentsMargins(0, 0, 0, 0)
+        pr.setSpacing(4)
+        for text in self.SIZES:
+            b = QPushButton(text, objectName="seg")
+            b.setFocusPolicy(Qt.NoFocus)
+            b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda _=False, t=text: (self.edit.setText(t), self.accept()))
+            pr.addWidget(b)
+        lay.addWidget(self.presets)
+        self.edit = QLineEdit()
+        self.edit.setMinimumWidth(260)
+        self.edit.setMaxLength(60)
+        self.edit.returnPressed.connect(self.accept)
+        self.edit.textChanged.connect(lambda _: self.err.setText(""))
+        lay.addWidget(self.edit)
+        self.err = QLabel(objectName="err")
+        lay.addWidget(self.err)
+        btns = QHBoxLayout()
+        btns.addStretch(1)
+        bc = QPushButton("Cancel", objectName="btn")
+        bc.clicked.connect(self.hide)
+        self.ok = QPushButton(objectName="primary")
+        self.ok.clicked.connect(self.accept)
+        btns.addWidget(bc)
+        btns.addWidget(self.ok)
+        lay.addLayout(btns)
+        QShortcut(QKeySequence(Qt.Key_Escape), self, activated=self.hide)
+        self.target, self.files = "a:size", []
+
+    def open_for(self, target, files, pos):
+        self.refresh_theme()
+        self.target, self.files = target, list(files)
+        title, hint, ok = self.KINDS[target]
+        self.title.setText(title)
+        name = os.path.basename(files[0])
+        self.sub.setText(f"{len(files)} files" if len(files) > 1 else
+                         (name if len(name) <= 40 else name[:26] + "…" + name[-12:]))
+        self.presets.setVisible(target == "a:size")
+        self.edit.setPlaceholderText(hint)
+        self.edit.clear()
+        self.err.setText("")
+        self.ok.setText(ok)
+        self.adjustSize()
+        self.place_near(pos)
+        self.show()
+        self.raise_()
+        self.activateWindow()
+        self.edit.setFocus()
+
+    def accept(self):
+        import extras
+        text = self.edit.text()
+        try:
+            if self.target == "a:size":
+                opts = {"bytes": extras.parse_size(text)}
+            else:
+                extras.parse_pages(text)
+                opts = {"pages": text}
+        except engine.BadInput as e:
+            self.err.setText(str(e))
+            self.adjustSize()
+            return
+        self.hide()
+        self.accepted.emit(self.target, opts)
+
+
 # ---------------- settings ----------------
 # The single source of truth for the Settings dialog AND the generated settings documentation
 # (tools/gen_docs_data.py reads this table). key: (label, tooltip / plain-language explanation)
@@ -951,7 +1149,6 @@ SETTINGS_TEXT = {
                      "for sharing. 35 = smallest, visibly softer."),
 }
 NOTIFY_CHOICES = [("smart", "Smart (recommended)"), ("always", "Always"), ("never", "Never")]
-AFTER_CHOICES = [("keep", "Keep it (recommended)"), ("recycle", "Move it to the Recycle Bin")]
 AFTER_CHOICES = [("keep", "Keep it (recommended)"), ("recycle", "Move it to the Recycle Bin")]
 
 

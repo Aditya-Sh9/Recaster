@@ -52,7 +52,7 @@ def install():
     for ext in _exts():
         root = f"{BASE}\\.{ext}\\shell\\{VERB}"
         _delete_tree(winreg.HKEY_CURRENT_USER, root)
-        items = engine.targets_for(ext) + [a for a in engine.actions_for(ext) if a not in engine.MENU_EXCLUDED]
+        items = engine.targets_for(ext) + [a for a in engine.actions_for(ext) if a in engine.MENU_ACTIONS]
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, root) as k:
             _set(k, "MUIVerb", "Convert to…")
             _set(k, "SubCommands", "")

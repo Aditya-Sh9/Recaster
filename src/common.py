@@ -5,7 +5,7 @@ Kept import-light (stdlib only) so the `--convert` client path starts fast.
 import os, sys, json, ctypes, logging, tempfile, threading
 
 APP = "Recaster"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 COPYRIGHT = "Copyright (c) 2026 Recaster contributors"
 LICENSE_NAME = "MIT"
 # The project's GitHub page. "Check for updates" only OPENS this in the browser; the app itself never

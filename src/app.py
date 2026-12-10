@@ -57,7 +57,7 @@ def valid_msg(msg):
         if cmd == "trim":
             return {"cmd": "trim", "path": path} if "a:trim" in engine.actions_for(ext) else None
         t = msg["target"]
-        if not isinstance(t, str) or t in engine.MENU_EXCLUDED or not engine.is_allowed(ext, t):
+        if not isinstance(t, str) or (t.startswith("a:") and t not in engine.MENU_ACTIONS) or not engine.is_allowed(ext, t):
             return None
         return {"cmd": "convert", "path": path, "target": t}
     return None

@@ -66,6 +66,18 @@ class Prefs:
         idx = {t: i for i, t in enumerate(targets)}
         return sorted(targets, key=lambda t: (-c.get(t, 0), idx[t]))
 
+    def top(self, ext, available, defaults, n=4):
+        """The "Most used" tab: what you pick most for this file type, topped up with sensible defaults."""
+        c = self.counts.get(ext.lower(), {})
+        used = sorted((t for t in available if c.get(t)), key=lambda t: -c[t])
+        out = used[:n]
+        for t in defaults:
+            if len(out) >= n:
+                break
+            if t in available and t not in out:
+                out.append(t)
+        return out
+
     def record(self, exts, target):
         changed = False
         for ext in set(e.lower() for e in exts):
