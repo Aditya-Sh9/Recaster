@@ -3,7 +3,7 @@
 <p align="center"><img src="docs/assets/hero.svg" alt="Recaster" width="760"></p>
 
 <p align="center">
-<img alt="version" src="https://img.shields.io/badge/version-1.0.0-1c1c20">
+<img alt="version" src="https://img.shields.io/badge/version-1.1.0-1c1c20">
 <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4">
 <img alt="licence" src="https://img.shields.io/badge/licence-MIT-green">
 <img alt="offline" src="https://img.shields.io/badge/network-offline%20only-orange">
@@ -11,21 +11,48 @@
 
 # Recaster
 
-A Windows tray app. Hold **Shift** over a file in File Explorer or on the Desktop and a small popup offers target
-formats and actions. Click one and the result is saved next to the original under a new name. Existing files are
-never overwritten. Everything runs on your PC.
+A Windows tray app. Hold **Shift** over a file in File Explorer or on the Desktop and a small popup lets you
+convert it, shrink it for sharing, edit it or inspect it. The result is saved next to the original under a new name.
+Existing files are never overwritten. Everything runs on your PC.
 
 **Website and download page:** https://getrecaster.vercel.app
 
+## What's new in 1.1
+- **Tabbed popup**: Most used, Convert, Share, Edit, Info.
+- **One-click sharing** for WhatsApp, Discord, Twitter, email: sized to fit, metadata removed, copied to the clipboard.
+- **Under a size…** for upload forms, plus **compress, split and pick pages** for PDFs.
+
+<p align="center"><img src="docs/assets/mock-hover.svg" alt="Holding Shift over a video shows the Recaster popup" width="760"></p>
+
+## Performance
+
+| | |
+|---|---|
+| Idle memory | **73 MB** (37 MB private) |
+| Idle CPU | **0.2%** of one core |
+| Popup build time | **0.34 ms** median, 0.47 ms p95 (2,000 runs) |
+| 12 MP photo → WhatsApp-ready copy | **0.16 s** |
+| 100 photos (1080p) → WebP | **11.9 s** (about 8 per second) |
+| 1-minute 1080p video, 60.6 MB → 17.7 MB for Discord | **3.8 s** (16× real time) |
+| 10-page scanned PDF, 10.9 MB → 0.6 MB | **0.7 s** (95% smaller) |
+| Formats | **44** input types, **231** conversion routes |
+| Tests | **132** automated |
+
+Measured on a Ryzen 7 8745HX with an RTX 5060 Laptop GPU, Windows 11, on generated test files. Document formats need
+Microsoft Office or Pandoc. Run it yourself: `python tools\benchmark.py` (add `--idle dist\Recaster\Recaster.exe`
+after a build for the memory and CPU figures).
+
 ## Features
-- **Hover popup** with file name, size, a format badge and "Convert to" / "Actions" rows; tiny local thumbnails for pictures.
-- **Quick picks**: press 1 to 9 for the format with that number. Shows time left on long jobs and the size saved when done.
-- Follows the Windows **light or dark** theme. Optional setting to move the original to the Recycle Bin after a conversion (off by default).
-- **Pictures** (incl. HEIC), **video**, **audio**, **documents** (Word/Excel/PowerPoint via your installed Office, pandoc for md/html/epub), **PDF** to PNG/JPG/TXT/DOCX, **data** files (csv/xlsx/json).
-- **Video actions**: Trim (fast copy or precise), MP3 audio, Compress, WhatsApp (16 MB), Resize 1080p/720p/480p.
-- **Multi-selection** batch conversion with progress and Cancel (partial outputs are deleted).
-- Optional **right-click menu** ("Convert to..."), smart ordering of formats by what you pick most, tray notifications.
-- Friendly and Technical guides bundled for offline reading.
+| Tab | What's in it |
+|---|---|
+| **Most used** | The four things you pick most for that file type |
+| **Convert** | Pictures (incl. HEIC), video, audio, PDF, Office documents (via your installed Office), Markdown/HTML/EPUB (via Pandoc) |
+| **Share** | WhatsApp, Discord (under 19 MB), Twitter, Email, Square post, WebP. Copied to the clipboard |
+| **Edit** | Trim, compress, resize, rotate, remove metadata, make it fit under a size, compress / split / pick PDF pages |
+| **Info** | Size, dimensions, length, pages, saved location, SHA-256 |
+
+Also: number keys 1 to 9 press the buttons, many selected files at once with progress and Cancel, an optional
+right-click "Convert to..." menu, light and dark theme following Windows.
 
 ## Quick install
 1. **Installer**: download `Recaster-Setup.exe` from [Releases](../../releases) or from the [download page](https://getrecaster.vercel.app). Per-user, no admin rights.
@@ -36,8 +63,8 @@ never overwritten. Everything runs on your PC.
 ## How it works
 1. A background tray process watches for the Shift key.
 2. On Shift it asks Windows UI Automation which Explorer/Desktop item is under the cursor (no files are opened).
-3. It shows the popup with the formats that file type supports.
-4. A click runs the conversion in a worker (Pillow, pypdfium2, ffmpeg, pandoc or Office) with a safe, allow-listed command.
+3. It shows the popup with the tabs that file type supports.
+4. A click runs the job in a worker (Pillow, pypdfium2, ffmpeg, pandoc or Office) with a safe, allow-listed command.
 5. The output is created atomically beside the original and the popup shows a check mark.
 
 ## Guides and diagrams

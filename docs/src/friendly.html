@@ -49,7 +49,7 @@
   <div class="card"><div class="icon" style="background:#0d9488">📷</div><h3 class="h4">"My phone photos are HEIC and the website wants JPG"</h3>
     <p>Point at the photo, hold Shift, click <span class="badge b-image">JPG</span>. Select many photos first to do them all at once.</p></div>
   <div class="card"><div class="icon" style="background:#475569">🎬</div><h3 class="h4">"This video is too big for WhatsApp"</h3>
-    <p>Hold Shift over the video and click <span class="badge b-act">✉ WhatsApp</span>. You get a copy under 16 MB.</p></div>
+    <p>Hold Shift over the video and click <span class="badge b-act">✉ WhatsApp</span>. You get a smaller copy, already on your clipboard: press Ctrl+V in the chat.</p></div>
   <div class="card"><div class="icon" style="background:#2563eb">📄</div><h3 class="h4">"I need my Word letter as a PDF"</h3>
     <p>Hold Shift over the <span class="badge b-doc">DOCX</span> and click <span class="badge b-pdf">PDF</span> (needs Microsoft Office installed).</p></div>
   <div class="card"><div class="icon" style="background:#dc2626">🧾</div><h3 class="h4">"I want the pages of a PDF as pictures"</h3>
@@ -129,7 +129,7 @@ behind the little <b>^</b> arrow. Right-click the Recaster icon (a square frame 
 <ol class="steps">
   <li><b>Point</b> the mouse at a file in File Explorer or on the Desktop.</li>
   <li><b>Hold <span class="kbd">Shift</span></b>. The popup appears next to the pointer, showing the file's name, its size and a small tile with its type (or a tiny preview for pictures).</li>
-  <li><b>Let go of Shift and move into the popup</b>, then <b>click a format</b> under <i>Convert to</i>, or an action under <i>Actions</i>. Short on time? Press the number shown beside a format instead (<span class="kbd">1</span> to <span class="kbd">9</span>) while the popup is open.</li>
+  <li><b>Let go of Shift and move into the popup</b>. It opens on <b>Most used</b>; point at <b>Convert</b>, <b>Share</b>, <b>Edit</b> or <b>Info</b> to switch tabs, then click what you need. Short on time? Press the number shown on a button instead (<span class="kbd">1</span> to <span class="kbd">9</span>).</li>
   <li><b>Watch the bar fill.</b> On long jobs it also says roughly how much time is left. When it's done the popup shows a green tick and how much space you saved (for example 48.2 MB → 11.6 MB). Click <b>Show in folder</b> to see the new file selected, or <b>Open file</b> to try it.</li>
 </ol>
 <figure class="framed">{{SVG:assets/mock-states.svg}}<figcaption><b>The popup's moments:</b> pick, working, done, or could not convert. The popup matches your Windows light or dark theme. Green means progress or success; red means Cancel or a problem.</figcaption></figure>
@@ -144,21 +144,26 @@ The popup says "3 files selected" and only offers formats that all of them suppo
 </section>
 
 <!-- =============================== 5 =============================== -->
-<section class="chapter" id="buttons" data-toc="All the buttons, explained" data-sub="Convert to, Actions, Trim, Cancel, multi-file">
+<section class="chapter" id="buttons" data-toc="All the buttons, explained" data-sub="The five tabs, Trim, Cancel, multi-file">
 <h2><span class="num">6</span>All the buttons, explained</h2>
 <table>
   <thead><tr><th style="width:30%">Button</th><th>What it does</th></tr></thead>
   <tbody>
-    <tr><td><b>Convert to</b> chips<br><span class="badge b-image">JPG</span> <span class="badge b-video">MP4</span> <span class="badge b-pdf">PDF</span>…</td><td>Makes a copy of the file in that format. The small number beside a chip is its keyboard shortcut. Your favourite formats move to the front over time.</td></tr>
-    <tr><td><span class="badge b-act">✂ Trim</span></td><td>Opens the small Trim panel (videos and sound). See below.</td></tr>
-    <tr><td><span class="badge b-act">♪ MP3</span></td><td>Keeps only the sound of a video, as an MP3.</td></tr>
-    <tr><td><span class="badge b-act">⇣ Compress</span></td><td>Makes a smaller MP4 with nearly the same look. How strongly is a setting ("Compress: quality").</td></tr>
-    <tr><td><span class="badge b-act">✉ WhatsApp</span></td><td>Makes an MP4 under 16 MB so it can be sent in chat apps. Long videos get a lower resolution; very long ones (roughly over 20 minutes) can't fit and you'll be told.</td></tr>
-    <tr><td><span class="badge b-act">⤢ Resize ▾</span></td><td>Pick 1080p, 720p or 480p for a smaller-resolution copy. It never makes a video bigger than it is.</td></tr>
+    <tr><td><b>Most used</b> tab</td><td>The four things you pick most for this kind of file. It opens first, and it learns as you go.</td></tr>
+    <tr><td><b>Convert</b> tab<br><span class="badge b-image">JPG</span> <span class="badge b-video">MP4</span> <span class="badge b-pdf">PDF</span>…</td><td>Makes a copy of the file in that format.</td></tr>
+    <tr><td><b>Share</b> tab<br><span class="badge b-act">WhatsApp</span> <span class="badge b-act">Discord</span> <span class="badge b-act">Email</span>…</td><td>Makes a copy sized for that app, removes location and camera details, and puts it on your clipboard: just press <span class="kbd">Ctrl</span>+<span class="kbd">V</span>. Discord copies stay under 19 MB, email under 18 MB, WhatsApp videos under 63 MB. Pictures can also be made <b>Twitter</b>-sized, cropped to a <b>Square post</b> (1080 × 1080) or saved as a small <b>Web (WebP)</b> file.</td></tr>
+    <tr><td><span class="badge b-act">Under a size…</span></td><td>For forms with upload limits. Pick 200 KB, 1 MB and so on, or type your own. Works on pictures, videos, sound and PDFs.</td></tr>
+    <tr><td><span class="badge b-act">Remove metadata</span></td><td>Makes a copy without the hidden details (where a photo was taken, which camera, who wrote a PDF).</td></tr>
+    <tr><td><span class="badge b-act">Resize…</span> <span class="badge b-act">Rotate…</span></td><td>Pictures: 75%, 50% or 25%. Videos: 1080p, 720p or 480p. Rotate left, right or upside down.</td></tr>
+    <tr><td><span class="badge b-act">Compress PDF</span></td><td>Shrinks the pictures inside a PDF; the text stays sharp and selectable.</td></tr>
+    <tr><td><span class="badge b-act">Pick pages…</span> <span class="badge b-act">Split pages</span></td><td>Keep only the pages you type (like <code>1-3, 5</code>), or save every page as its own PDF.</td></tr>
+    <tr><td><span class="badge b-act">Trim…</span></td><td>Opens the small Trim panel (videos and sound). See below.</td></tr>
+    <tr><td><span class="badge b-act">Compress</span></td><td>Makes a smaller MP4 with nearly the same look. How strongly is a setting ("Compress: quality").</td></tr>
+    <tr><td><b>Info</b> tab</td><td>Size, dimensions, length or page count, and whether a photo has a location saved in it. <b>Copy SHA-256</b> copies the file's fingerprint.</td></tr>
     <tr><td><span class="badge b-act">Cancel</span></td><td>Shown while working. Stops the job (or the whole batch) and deletes the half-made file.</td></tr>
     <tr><td><span class="badge b-acc">✓ Show in folder</span></td><td>Opens File Explorer with the new file selected. Clicking the notification does the same.</td></tr>
     <tr><td><span class="badge b-act">Open file</span></td><td>Opens the new file in its usual app. Shown after a single successful conversion.</td></tr>
-    <tr><td><span class="kbd">1</span> … <span class="kbd">9</span></td><td>Picks the format with that number, without the mouse. Works only while the format list is showing.</td></tr>
+    <tr><td><span class="kbd">1</span> … <span class="kbd">9</span></td><td>Presses the button with that number on the open tab. Works only while the popup is showing.</td></tr>
     <tr><td><span class="kbd">Esc</span></td><td>Hides the popup. If a job is running it continues in the background, and a notification tells you when it's finished.</td></tr>
   </tbody>
 </table>
@@ -181,7 +186,8 @@ The popup says "3 files selected" and only offers formats that all of them suppo
     <tr><td><code>report.pdf</code> with 3 pages</td><td><span class="badge b-image">PNG</span></td><td><code>report.png</code>, <code>report_p2.png</code>, <code>report_p3.png</code></td></tr>
     <tr><td><code>report.pdf</code> with 12 pages</td><td><span class="badge b-image">JPG</span></td><td>a new folder <code>report</code> holding <code>report_p01.jpg</code> … <code>report_p12.jpg</code>. If <code>report</code> already exists you get <code>report (1)</code>. Show in folder opens it.</td></tr>
     <tr><td><code>holiday.mp4</code></td><td><span class="badge b-act">✂ Trim</span></td><td><code>holiday (trimmed).mp4</code></td></tr>
-    <tr><td><code>holiday.mp4</code></td><td><span class="badge b-act">✉ WhatsApp</span> / <span class="badge b-act">⇣ Compress</span></td><td><code>holiday (WhatsApp).mp4</code> / <code>holiday (compressed).mp4</code></td></tr>
+    <tr><td><code>holiday.mp4</code></td><td><span class="badge b-act">WhatsApp</span> / <span class="badge b-act">Compress</span></td><td><code>holiday (WhatsApp).mp4</code> / <code>holiday (compressed).mp4</code></td></tr>
+    <tr><td><code>photo.jpg</code></td><td><span class="badge b-act">Under a size…</span> 200 KB</td><td><code>photo (under 200 KB).jpg</code></td></tr>
     <tr><td><code>holiday.mp4</code></td><td><span class="badge b-act">⤢ 720p</span></td><td><code>holiday (720p).mp4</code></td></tr>
   </tbody>
 </table>
@@ -251,7 +257,7 @@ The popup says "3 files selected" and only offers formats that all of them suppo
 <div class="grid3">
   <div class="card tint"><h3 class="h4">Keys</h3><ul>
     <li><span class="kbd">Shift</span> over a file: popup</li>
-    <li><span class="kbd">1</span> to <span class="kbd">9</span>: pick that format</li>
+    <li><span class="kbd">1</span> to <span class="kbd">9</span>: press that button</li>
     <li><span class="kbd">Esc</span>: hide the popup</li>
     <li>Trim panel: <span class="kbd">Enter</span> trims, <span class="kbd">Esc</span> cancels</li>
     <li>Welcome window: <span class="kbd">Tab</span> moves, <span class="kbd">Space</span> flips a switch</li></ul></div>
