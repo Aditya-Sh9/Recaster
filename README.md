@@ -3,7 +3,7 @@
 <p align="center"><img src="docs/assets/hero.svg" alt="Recaster" width="760"></p>
 
 <p align="center">
-<img alt="version" src="https://img.shields.io/badge/version-1.1.0-1c1c20">
+<img alt="version" src="https://img.shields.io/badge/version-1.1.1-1c1c20">
 <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4">
 <img alt="licence" src="https://img.shields.io/badge/licence-MIT-green">
 <img alt="offline" src="https://img.shields.io/badge/network-offline%20only-orange">
@@ -36,7 +36,7 @@ Existing files are never overwritten. Everything runs on your PC.
 | 1-minute 1080p video, 60.6 MB → 17.7 MB for Discord | **3.8 s** (16× real time) |
 | 10-page scanned PDF, 10.9 MB → 0.6 MB | **0.7 s** (95% smaller) |
 | Formats | **44** input types, **231** conversion routes |
-| Tests | **132** automated |
+| Tests | **216** automated |
 
 Measured on a Ryzen 7 8745HX with an RTX 5060 Laptop GPU, Windows 11, on generated test files. Document formats need
 Microsoft Office or Pandoc. Run it yourself: `python tools\benchmark.py` (add `--idle dist\Recaster\Recaster.exe`
@@ -46,7 +46,7 @@ after a build for the memory and CPU figures).
 | Tab | What's in it |
 |---|---|
 | **Most used** | The four things you pick most for that file type |
-| **Convert** | Pictures (incl. HEIC), video, audio, PDF, Office documents (via your installed Office), Markdown/HTML/EPUB (via Pandoc) |
+| **Convert** | Pictures (incl. HEIC), video, audio, PDF, Office documents (via your installed Office), Markdown/HTML/EPUB (via Pandoc; PDF from these needs Word or Typst) |
 | **Share** | WhatsApp, Discord (under 19 MB), Twitter, Email, Square post, WebP. Copied to the clipboard |
 | **Edit** | Trim, compress, resize, rotate, remove metadata, make it fit under a size, compress / split / pick PDF pages |
 | **Info** | Size, dimensions, length, pages, saved location, SHA-256 |

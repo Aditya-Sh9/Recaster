@@ -221,7 +221,7 @@ class App:
         if first:
             self.tray.showMessage("Recaster is running",
                                   "Hold Shift over a file to convert it. Recaster lives in the tray: click the ^ "
-                                  "arrow next to the clock (bottom-right) and look for the purple icon.",
+                                  "arrow next to the clock (bottom-right) and look for the icon with the green arrow.",
                                   self.icon, 9000)
 
     def open_doc(self, which):

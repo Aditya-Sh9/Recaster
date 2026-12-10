@@ -80,11 +80,9 @@ def pandoc():
 
 
 def pdf_engine():
-    """A PDF engine pandoc can drive, if one is installed (none is required)."""
-    for e in ("typst", "tectonic", "xelatex", "pdflatex", "wkhtmltopdf", "weasyprint"):
-        if find_exe(e):
-            return find_exe(e)
-    return None
+    """A PDF engine pandoc can drive when Word isn't there (none is required). Only Typst: LaTeX and the HTML
+    engines let a document read other files on the PC or load things from the web while the PDF is made."""
+    return find_exe("typst")
 
 
 def _base_targets():
@@ -183,9 +181,18 @@ def _uses_word(ext, target):
         return False
     if ext in DOC_WORD | {"txt"}:
         return target in WORD_SAVE and HAS_WORD
-    if ext in PANDOC_IN and target == "pdf" and not pdf_engine():
+    if ext in PANDOC_IN and target == "pdf" and HAS_WORD:
         return True
     return False
+
+
+def loses_content(ext_in, target):
+    """True when the new file can't hold everything the original had, so the original must never be recycled."""
+    if target in ("txt", "csv", "md") or ext_in == "pdf":
+        return True
+    if target == "pdf" and ext_in not in IMAGE:
+        return True
+    return ext_in in VIDEO and target in AUDIO | {"gif"}
 
 
 # ---------------- input validation ----------------
@@ -283,11 +290,26 @@ class CancelToken:
         self._lock = threading.Lock()
         self._procs = set()
         self._pids = set()
+        self._lossy = set()  # worker threads whose current item left something out
 
     def note(self, text):
         with self._lock:
             if text not in self.notes and len(self.notes) < 3:
                 self.notes.append(text)
+
+    def lose(self, text):
+        """Something from the original is missing in the result: say so, and keep the original."""
+        self.note(text)
+        with self._lock:
+            self._lossy.add(threading.get_ident())
+
+    def lost_something(self):
+        with self._lock:
+            return threading.get_ident() in self._lossy
+
+    def start_item(self):
+        with self._lock:
+            self._lossy.discard(threading.get_ident())
 
     def check(self):
         if self.cancelled:
@@ -317,9 +339,13 @@ class CancelToken:
 
     @staticmethod
     def _kill_proc(p):
+        """Kill the tool and anything it started (pandoc runs its PDF engine as a child)."""
         try:
             if p.poll() is None:
+                kids = _descendants(p.pid)
                 p.kill()
+                for pid in kids:
+                    _kill_pid(pid)
         except Exception:
             pass
 
@@ -333,13 +359,23 @@ class CancelToken:
             _kill_pid(pid)
 
 
-def _run(cmd, token, timeout=3600, on_line=None):
+_NOISE = re.compile(r"major issue:|^\[WARNING\]|^HasCallStack|^warning:", re.I)
+
+
+def error_line(text):
+    """The line of a tool's error output that says what went wrong (ffmpeg and pandoc put the cause first)."""
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    line = next((l for l in lines if not _NOISE.search(l)), lines[0] if lines else "")
+    return re.sub(r"^\[[^\]]*@ [^\]]*\]\s*", "", line)
+
+
+def _run(cmd, token, timeout=3600, on_line=None, cwd=None):
     """Run a tool (argument list, never a shell). stderr goes to a temp file (no pipe deadlock).
     Returns (rc, last stderr line). Killed + waited on cancel/timeout; pipes always closed."""
     token.check()
     with tempfile.TemporaryFile() as errf:
         p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE if on_line else subprocess.DEVNULL,
-                             stderr=errf, creationflags=CREATE_NO_WINDOW, cwd=os.path.dirname(cmd[0]))
+                             stderr=errf, creationflags=CREATE_NO_WINDOW, cwd=cwd or os.path.dirname(cmd[0]))
         token.add_proc(p)
         t0 = time.monotonic()
         try:
@@ -347,22 +383,22 @@ def _run(cmd, token, timeout=3600, on_line=None):
                 for raw in p.stdout:
                     on_line(raw.decode("utf-8", "replace"))
                     if time.monotonic() - t0 > timeout:
-                        p.kill()
+                        token._kill_proc(p)
             rc = p.wait(timeout=max(1, timeout - (time.monotonic() - t0)))
         except subprocess.TimeoutExpired:
-            p.kill()
+            token._kill_proc(p)
             rc = p.wait()
         finally:
             if p.poll() is None:
-                p.kill()
+                token._kill_proc(p)
                 p.wait()
             if p.stdout:
                 p.stdout.close()
             token.drop_proc(p)
         token.check()
         errf.seek(0)
-        lines = [l for l in errf.read()[-4000:].decode("utf-8", "replace").splitlines() if l.strip()]
-    return rc, (lines[0].strip() if lines else "")  # ffmpeg/pandoc put the cause first
+        err = errf.read()[-4000:].decode("utf-8", "replace")
+    return rc, error_line(err)
 
 
 # ---------------- ffmpeg ----------------
@@ -431,9 +467,34 @@ def probe_duration(src):
     return probe(validate_source(src))[0]
 
 
+def _software(args):
+    """The same ffmpeg arguments with the graphics card encoder swapped for the processor one."""
+    out, i = [], 0
+    while i < len(args):
+        a = args[i]
+        if a == "h264_nvenc":
+            out.append("libx264")
+        elif a == "-preset" and i + 1 < len(args) and re.fullmatch(r"p[1-7]", args[i + 1]):
+            out += ["-preset", "veryfast"]
+            i += 1
+        elif a == "-cq":
+            out.append("-crf")
+        elif a == "-rc":
+            i += 1
+        else:
+            out.append(a)
+        i += 1
+    # "-b:v 0" means "quality decides" to the graphics card; x264 would take it literally
+    for j in range(len(out) - 1, 0, -1):
+        if out[j - 1] == "-b:v" and out[j] == "0":
+            del out[j - 1:j + 1]
+    return out
+
+
 def _ffmpeg(inargs, src, outargs, dst, duration, progress, token):
-    cmd = [ffmpeg(), "-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-progress", "pipe:1", "-nostats",
-           "-protocol_whitelist", "file,pipe"] + inargs + ["-i", src] + outargs + [dst]
+    head = [ffmpeg(), "-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-progress", "pipe:1", "-nostats",
+            "-protocol_whitelist", "file,pipe"] + inargs + ["-i", src]
+    cmd = head + outargs + [dst]
 
     def line(s):
         if s.startswith("out_time_us=") and duration > 0:
@@ -442,6 +503,8 @@ def _ffmpeg(inargs, src, outargs, dst, duration, progress, token):
             except ValueError:
                 pass
     rc, err = _run(cmd, token, on_line=line)
+    if rc != 0 and "h264_nvenc" in outargs:     # e.g. a picture too small for the graphics card
+        rc, err = _run(head + _software(outargs) + [dst], token, on_line=line)
     if rc != 0:
         raise RuntimeError(err[-120:] or "ffmpeg failed")
 
@@ -472,16 +535,14 @@ def conv_media(src, ext_in, ext_out, dst, progress, token):
     if ext_out == "gif":
         vf = "fps=15,scale='min(480,iw)':-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5"
         return run(["-an", "-vf", vf, "-loop", "0"])
-    if ext_in == "gif" and ext_out in ("png", "webp"):
-        if ext_out == "png":
-            return run(["-frames:v", "1"], 0)
-        return run(["-loop", "0"])
     if ext_in == "gif":
         return run(["-an", "-vf", EVEN] + (VP9 if ext_out == "webm" else _vcodec())
                    + (["-movflags", "+faststart"] if ext_out in ("mp4", "mov") else []))
     ok_v = v in ("h264", "hevc", "av1", "mpeg4")
     if ext_out == "mkv":
-        return run(["-map", "0", "-c", "copy"])
+        # MKV can't hold MP4's own subtitle format, so those are rewritten as SRT
+        subs = ["-c:s", "srt"] if codecs.get("subtitle") == "mov_text" else []
+        return run(["-map", "0:v?", "-map", "0:a?", "-map", "0:s?", "-map", "0:t?", "-c", "copy"] + subs)
     if ext_out in ("mp4", "mov") and ok_v and a in (None, "aac", "mp3", "ac3", "alac"):
         return run(["-map", "0:v:0", "-map", "0:a?", "-c", "copy", "-movflags", "+faststart"])
     if ext_out in ("mp4", "mov"):
@@ -630,30 +691,49 @@ def _heif():
 
 def conv_image(src, ext_in, ext_out, dst, progress, token):
     Image = _pil()
+    from PIL import ImageOps
     if ext_in in ("heic", "heif"):
         _heif()
+    fmt = {"jpg": "JPEG", "jpeg": "JPEG", "png": "PNG", "webp": "WEBP", "bmp": "BMP", "gif": "GIF",
+           "pdf": "PDF", "ico": "ICO", "tiff": "TIFF"}[ext_out]
+    kw = {"quality": 92} if fmt in ("JPEG", "WEBP") else {}
+    if fmt == "PDF":
+        kw["resolution"] = 150.0
+    flat = fmt in ("JPEG", "BMP", "PDF")
+
+    def prepared(im):
+        """The right way up, 8-bit, and in a colour mode the target format can store."""
+        im = pictures.to_8bit(ImageOps.exif_transpose(im))
+        if flat and pictures.has_alpha(im):
+            rgba = im.convert("RGBA")
+            bg = Image.new("RGB", im.size, (255, 255, 255))
+            bg.paste(rgba, mask=rgba.split()[-1])
+            return bg
+        if fmt == "GIF":
+            return im
+        if pictures.has_alpha(im):
+            return im if im.mode == "RGBA" else im.convert("RGBA")
+        return im if im.mode in ("RGB", "L") else im.convert("RGB")
+
     try:
         with Image.open(src) as im:
             w, h = im.size
             if w * h > MAX_PIXELS:
                 raise BadInput("Image too large")
             token.check()
-            if ext_out == "gif" and getattr(im, "is_animated", False):
-                im.save(dst, "GIF", save_all=True)
+            many = 1 if ext_in == "ico" else pictures.frame_count(im)
+            pages = ext_in in ("tif", "tiff")
+            if many > 1 and (fmt == "GIF" or fmt == "WEBP" and not pages):
+                pics, durations = pictures.frames(im, token)
+                pictures.save_frames(pics, durations, dst, fmt, im.info.get("loop", 0), **kw)
                 return
-            out = im
-            if ext_out in ("jpg", "jpeg", "bmp", "pdf") and im.mode in ("RGBA", "LA", "P", "PA"):
-                rgba = im.convert("RGBA")
-                out = Image.new("RGB", im.size, (255, 255, 255))
-                out.paste(rgba, mask=rgba.split()[-1])
-            elif im.mode not in ("RGB", "RGBA", "L") and ext_out != "gif":
-                out = im.convert("RGB")
-            fmt = {"jpg": "JPEG", "jpeg": "JPEG", "png": "PNG", "webp": "WEBP", "bmp": "BMP", "gif": "GIF",
-                   "pdf": "PDF", "ico": "ICO", "tiff": "TIFF"}[ext_out]
-            kw = {"quality": 92} if fmt in ("JPEG", "WEBP") else {}
-            if fmt == "PDF":
-                kw["resolution"] = 150.0
-            out.save(dst, fmt, **kw)
+            if many > 1 and fmt == "PDF" and pages:
+                pics, durations = pictures.frames(im, token, prepared)
+                pictures.save_frames(pics, durations, dst, fmt, **kw)
+                return
+            if many > 1:
+                token.lose(f"Only the first of {many} {'pages' if pages else 'frames'} was saved")
+            prepared(im).save(dst, fmt, **kw)
     except Image.DecompressionBombError:
         raise BadInput("Image too large")
 
@@ -732,17 +812,23 @@ def conv_pdf(src, ext_out, dst, progress, token, created):
         doc = _open_pdf(src)
         try:
             if ext_out == "txt":
+                found = False
                 with open(dst, "w", encoding="utf-8") as f:
                     for i in range(len(doc)):
                         token.check()
                         page = doc[i]
                         try:
-                            f.write(_page_text(page))
+                            text = _page_text(page)
                         finally:
                             page.close()
-                        f.write("\n")
+                        found = found or bool(text.strip())
+                        f.write(text + "\n")
+                if not found:
+                    raise BadInput("No text found (this PDF looks like a scan)")
                 return dst
             n = min(len(doc), PDF_MAX_PAGES)
+            if len(doc) > n:
+                token.lose(f"Only the first {n} of {len(doc)} pages were saved")
             folder, base = os.path.split(dst)
             stem = os.path.splitext(base)[0]
             main = dst
@@ -837,21 +923,99 @@ def pdf_to_html(src, dst, token):
 
 
 # ---------------- pandoc ----------------
+PICTURE_MAX_BYTES = 25 * 1000 * 1000
+_PACKED = ("docx", "odt", "epub", "pdf", "rtf")     # formats that carry their pictures inside the file
+
+
+def _local_picture(url, base):
+    """data: URI for a picture that sits in the document's own folder (or below it), else None. Anything else
+    (a web address, a path elsewhere on the PC, a file that isn't really a picture) is never read."""
+    import base64
+    from urllib.parse import unquote
+    if url.startswith("data:"):
+        return url
+    if "://" in url or url.startswith(("//", "\\\\")):
+        return None
+    try:
+        root = os.path.realpath(base)
+        path = os.path.realpath(os.path.join(root, unquote(url)))
+        if not os.path.normcase(path).startswith(os.path.normcase(os.path.join(root, ""))):
+            return None
+        if not os.path.isfile(path) or os.path.getsize(path) > PICTURE_MAX_BYTES:
+            return None
+        with _pil().open(path) as im:
+            kind = im.format
+        if kind not in ("PNG", "JPEG", "GIF", "WEBP", "BMP"):
+            return None
+        with open(path, "rb") as f:
+            return f"data:image/{kind.lower()};base64," + base64.b64encode(f.read()).decode("ascii")
+    except Exception:
+        return None
+
+
+def embed_pictures(doc, base):
+    """Walk pandoc's document tree, put local pictures inside it, and swap the rest for their description.
+    Returns how many pictures had to be left out."""
+    missing = 0
+    stack = [doc]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, list):
+            stack.extend(node)
+        elif isinstance(node, dict):
+            if node.get("t") == "Image":
+                attr, alt, target = node["c"]
+                data = _local_picture(target[0], base)
+                if data:
+                    node["c"] = [attr, alt, [data, target[1]]]
+                else:
+                    missing += 1
+                    node["t"], node["c"] = "Span", [["", [], []], alt]
+                stack.append(alt)
+            else:
+                stack.extend(node.values())
+    return missing
+
+
 def conv_pandoc(src, ext_in, ext_out, dst, token):
+    """pandoc stays in --sandbox (it can't read other files or the web). It runs from a private temp folder."""
     exe = pandoc()
     if not exe:
         raise RuntimeError("pandoc not installed")
-    cmd = [exe, "--sandbox", "-f", PANDOC_IN[ext_in], "-o", dst]
-    if ext_out == "pdf":
-        cmd.append("--pdf-engine=" + pdf_engine())
-    else:
-        cmd += ["-t", PANDOC_OUT[ext_out]]
-    if ext_out in ("html", "rtf"):
-        cmd.append("--standalone")
-    cmd += ["--", src]
-    rc, err = _run(cmd, token, timeout=600)
-    if rc != 0:
-        raise RuntimeError(err[-120:] or "pandoc failed")
+    reader = PANDOC_IN[ext_in]
+    if reader == "markdown":
+        reader = "markdown-raw_tex-raw_attribute"   # no instructions smuggled straight into the output format
+    import shutil
+    work = tempfile.mkdtemp(prefix="hc-")
+
+    def run(args):
+        rc, err = _run([exe, "--sandbox"] + args, token, timeout=600, cwd=work)
+        if rc != 0:
+            raise RuntimeError(err[-120:] or "pandoc failed")
+    try:
+        source = src
+        if ext_in in ("md", "markdown", "html", "htm") and ext_out in _PACKED:
+            # the sandbox won't open picture files, so we put the safe ones inside the document ourselves
+            tree = os.path.join(work, "doc.json")
+            run(["-f", reader, "-t", "json", "-o", tree, "--", src])
+            with open(tree, "r", encoding="utf-8") as f:
+                doc = json.load(f)
+            missing = embed_pictures(doc, os.path.dirname(src))
+            if missing:
+                token.lose(f"{missing} picture{'s' if missing != 1 else ''} could not be included")
+            with open(tree, "w", encoding="utf-8") as f:
+                json.dump(doc, f)
+            source, reader = tree, "json"
+        args = ["-f", reader, "-o", dst]
+        if ext_out == "pdf":
+            args.append("--pdf-engine=" + pdf_engine())
+        else:
+            args += ["-t", PANDOC_OUT[ext_out]]
+        if ext_out in ("html", "rtf"):
+            args.append("--standalone")
+        run(args + ["--", source])
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
 
 # ---------------- Office via COM ----------------
@@ -876,8 +1040,9 @@ class _PE32(ctypes.Structure):
 kernel32.CreateToolhelp32Snapshot.restype = ctypes.c_void_p
 
 
-def _pids_named(exe):
-    out = set()
+def _processes():
+    """-> [(pid, parent pid, exe name)] for everything running."""
+    out = []
     snap = kernel32.CreateToolhelp32Snapshot(2, 0)  # TH32CS_SNAPPROCESS
     if snap in (0, -1, ctypes.c_void_p(-1).value):
         return out
@@ -886,12 +1051,28 @@ def _pids_named(exe):
         e.dwSize = ctypes.sizeof(_PE32)
         ok = kernel32.Process32FirstW(ctypes.c_void_p(snap), ctypes.byref(e))
         while ok:
-            if e.szExeFile.lower() == exe.lower():
-                out.add(e.th32ProcessID)
+            out.append((e.th32ProcessID, e.th32ParentProcessID, e.szExeFile))
             ok = kernel32.Process32NextW(ctypes.c_void_p(snap), ctypes.byref(e))
     finally:
         kernel32.CloseHandle(ctypes.c_void_p(snap))
     return out
+
+
+def _pids_named(exe):
+    return {pid for pid, _, name in _processes() if name.lower() == exe.lower()}
+
+
+def _descendants(pid):
+    """Every process started by `pid`, directly or indirectly."""
+    procs = _processes()
+    found, todo = [], [pid]
+    while todo:
+        parent = todo.pop()
+        for child, pp, _ in procs:
+            if pp == parent and child != pid and child not in found:
+                found.append(child)
+                todo.append(child)
+    return found
 
 
 NOPASS = "recaster-no-password"  # makes protected files fail instead of showing a password prompt
@@ -996,8 +1177,10 @@ def conv_word(src, ext_out, dst, token):
         opts.UpdateLinksAtOpen = False
         doc = None
         try:
-            doc = app.Documents.Open(FileName=src, ConfirmConversions=False, ReadOnly=True, AddToRecentFiles=False,
-                                     PasswordDocument=NOPASS, Revert=False, Visible=False, NoEncodingDialog=True)
+            extra = {"Format": 4} if src.lower().endswith(".txt") else {}   # a .txt is text, whatever is in it
+            doc = app.Documents.Open(FileName=safe, ConfirmConversions=False, ReadOnly=True, AddToRecentFiles=False,
+                                     PasswordDocument=NOPASS, Revert=False, Visible=False, NoEncodingDialog=True,
+                                     **extra)
             token.check()
             doc.SaveAs2(FileName=dst, FileFormat=WORD_SAVE[ext_out], AddToRecentFiles=False)
         finally:
@@ -1010,7 +1193,9 @@ def conv_word(src, ext_out, dst, token):
                 opts.UpdateLinksAtOpen = old_links  # it's a persistent user setting: restore it
             except Exception:
                 pass
-    _office_session("word", work, token, os.path.dirname(dst))
+    with tempfile.TemporaryDirectory(prefix="hc-", ignore_cleanup_errors=True) as tmp:
+        safe = src if src.lower().endswith(".txt") else offline.prepare(src, tmp, token)
+        _office_session("word", work, token, os.path.dirname(dst))
 
 
 def conv_ppt(src, dst, token):
@@ -1018,7 +1203,7 @@ def conv_ppt(src, dst, token):
         app.DisplayAlerts = 1  # ppAlertsNone
         p = None
         try:
-            p = app.Presentations.Open(src, True, False, False)  # ReadOnly, Untitled, WithWindow
+            p = app.Presentations.Open(safe, True, False, False)  # ReadOnly, Untitled, WithWindow
             token.check()
             p.SaveAs(dst, 32)  # ppSaveAsPDF
         finally:
@@ -1027,31 +1212,85 @@ def conv_ppt(src, dst, token):
                     p.Close()
                 except Exception:
                     pass
-    _office_session("ppt", work, token, os.path.dirname(dst))
+    with tempfile.TemporaryDirectory(prefix="hc-", ignore_cleanup_errors=True) as tmp:
+        safe = offline.prepare(src, tmp, token)
+        _office_session("ppt", work, token, os.path.dirname(dst))
 
 
-def conv_excel(src, ext_out, dst, token):
+def _fill_sheet(wb, rows, token):
+    ws = wb.Worksheets(1)
+    if not rows:
+        return
+    width = len(rows[0])
+    step = max(1, 20000 // width)
+    for start in range(0, len(rows), step):
+        token.check()
+        block = rows[start:start + step]
+        ws.Range(ws.Cells(start + 1, 1), ws.Cells(start + len(block), width)).Value = block
+    ws.UsedRange.Columns.AutoFit()
+
+
+def _save_csv(app, wb, dst, token, created):
+    """One CSV per sheet that has something in it (the open sheet gets the plain name). UTF-8, so every
+    language survives."""
+    active = wb.ActiveSheet.Name
+    names = [s.Name for s in wb.Worksheets
+             if s.Visible == -1 and (s.Name == active or app.WorksheetFunction.CountA(s.UsedRange) > 0)]
+    names.sort(key=lambda n: n != active)
+    if not names:
+        names = [active]
+    folder, base = os.path.split(dst)
+    stem = os.path.splitext(base)[0]
+    for i, name in enumerate(names):
+        token.check()
+        safe = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name)
+        out = dst if i == 0 else reserve_output(folder, f"{stem} - {safe}", "csv", created)
+        wb.Worksheets(name).SaveAs(out, 62)          # xlCSVUTF8
+    if len(names) > 1:
+        token.note(f"{len(names)} sheets saved as {len(names)} CSV files")
+
+
+def conv_excel(src, ext_in, ext_out, dst, token, created):
+    rows = None
+    if ext_in == "csv":
+        rows, cut = sheets.read(src)
+        if cut:
+            token.lose("Some very long cells were shortened")
+
     def work(app):
         app.Visible = False
         app.DisplayAlerts = False
         app.EnableEvents = False
         app.AskToUpdateLinks = False
-        wb = None
+        wb = blank = None
         try:
-            wb = app.Workbooks.Open(src, UpdateLinks=0, ReadOnly=True, Password=NOPASS, IgnoreReadOnlyRecommended=True,
-                                    Notify=False, AddToMru=False, Editable=False)
+            if rows is not None:
+                wb = app.Workbooks.Add()
+                _fill_sheet(wb, rows, token)
+            else:
+                if ext_in == "xls":                  # can't be cleaned, so don't let its formulas run
+                    blank = app.Workbooks.Add()
+                    app.Calculation = -4135          # manual
+                    app.CalculateBeforeSave = False
+                wb = app.Workbooks.Open(safe, UpdateLinks=0, ReadOnly=True, Password=NOPASS,
+                                        IgnoreReadOnlyRecommended=True, Notify=False, AddToMru=False, Editable=False)
             token.check()
             if ext_out == "pdf":
                 wb.ExportAsFixedFormat(0, dst)
+            elif ext_out == "csv":
+                _save_csv(app, wb, dst, token, created)
             else:
-                wb.SaveAs(dst, {"xlsx": 51, "csv": 6}[ext_out])
+                wb.SaveAs(dst, 51)
         finally:
-            if wb is not None:
-                try:
-                    wb.Close(False)
-                except Exception:
-                    pass
-    _office_session("excel", work, token, os.path.dirname(dst))
+            for book in (wb, blank):
+                if book is not None:
+                    try:
+                        book.Close(False)
+                    except Exception:
+                        pass
+    with tempfile.TemporaryDirectory(prefix="hc-", ignore_cleanup_errors=True) as tmp:
+        safe = None if rows is not None else offline.prepare(src, tmp, token)
+        _office_session("excel", work, token, os.path.dirname(dst))
 
 
 # ---------------- dispatcher ----------------
@@ -1093,6 +1332,7 @@ def convert(src, target, progress=lambda f: None, token=None, opts=None):
     main = None
     try:
         token.check()
+        token.start_item()
         dst = reserve_output(folder, stem, ext_out, created)
         log.debug("convert %s -> %s (%s)", short(src), target, short(dst))
         if extra:
@@ -1117,11 +1357,11 @@ def convert(src, target, progress=lambda f: None, token=None, opts=None):
         elif ext_in in DOC_PPT:
             conv_ppt(src, dst, token)
         elif ext_in in DOC_XLS:
-            conv_excel(src, ext_out, dst, token)
+            conv_excel(src, ext_in, ext_out, dst, token, created)
         elif _uses_word(ext_in, ext_out) and ext_in in DOC_WORD | {"txt"}:
             conv_word(src, ext_out, dst, token)
         elif ext_in in PANDOC_IN:
-            if ext_out == "pdf" and not pdf_engine():
+            if ext_out == "pdf" and HAS_WORD:
                 # pandoc -> temporary docx (private temp dir) -> Word -> pdf
                 tmpdir = tempfile.mkdtemp(prefix="hc-")
                 mid = os.path.join(tmpdir, "doc.docx")
@@ -1129,7 +1369,7 @@ def convert(src, target, progress=lambda f: None, token=None, opts=None):
                 conv_word(mid, "pdf", dst, token)
             else:
                 conv_pandoc(src, ext_in, ext_out, dst, token)
-        elif ext_in in VIDEO | AUDIO or ext_in == "gif" and ext_out in ("png", "webp", "mp4", "webm", "mkv", "mov"):
+        elif ext_in in VIDEO | AUDIO or ext_in == "gif" and ext_out in ("mp4", "webm", "mkv", "mov"):
             conv_media(src, ext_in, ext_out, dst, progress, token)
         elif ext_in in IMAGE:
             conv_image(src, ext_in, ext_out, dst, progress, token)
@@ -1196,4 +1436,7 @@ def recycle_original(src, out):
         return False
 
 
-import extras  # noqa: E402  (at the end: extras imports this module's helpers)
+import extras  # noqa: E402  (at the end: these modules import this module's helpers)
+import offline  # noqa: E402
+import pictures  # noqa: E402
+import sheets  # noqa: E402

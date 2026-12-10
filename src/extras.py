@@ -3,9 +3,10 @@
 Same rules as the rest of the engine: local only, never overwrite, ffmpeg gets argument lists, and everything
 created is deleted by the caller if something fails. Share outputs carry no metadata (no GPS, no camera name).
 """
-import io, os, re, shutil, hashlib, time
+import io, os, re, shutil, hashlib, tempfile, time
 
 import engine as E
+import pictures
 
 KB, MB = 1000, 1000 * 1000
 
@@ -140,6 +141,7 @@ def _load_image(src, ext_in):
 
 def _flatten(im):
     Image = E._pil()
+    im = pictures.to_8bit(im)
     if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
         rgba = im.convert("RGBA")
         bg = Image.new("RGB", im.size, (255, 255, 255))
@@ -239,8 +241,57 @@ def strip_jpeg(data):
     return None
 
 
+def _resized(im, target):
+    Image = E._pil()
+    k = int(target[3:]) / 100
+    if im.mode == "P":
+        im = im.convert("RGBA")
+    return im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.Resampling.LANCZOS)
+
+
+def _turned(im, target):
+    T = E._pil().Transpose
+    return im.transpose({"a:rotr": T.ROTATE_270, "a:rotl": T.ROTATE_90, "a:rot180": T.ROTATE_180}[target])
+
+
+def _edit_all_frames(src, target, dst, token):
+    """Resize/rotate/strip/web on an animation or multi-page picture, keeping every frame.
+    Returns False when the source has only one (the normal path handles it)."""
+    Image = E._pil()
+    ext_out = os.path.splitext(dst)[1].lower().lstrip(".")
+    if ext_out not in ("png", "webp", "tif", "tiff"):
+        return False
+    with Image.open(src) as im:
+        if pictures.frame_count(im) < 2:
+            return False
+        if im.size[0] * im.size[1] > E.MAX_PIXELS:
+            raise E.BadInput("Image too large")
+        if target in RESIZE:
+            change = lambda f: _resized(f, target)
+        elif target in ROTATE:
+            change = lambda f: _turned(f, target)
+        elif target == "a:web":
+            change = lambda f: _long_side(f, 1920)
+        else:
+            change = lambda f: f
+        pics, durations = pictures.frames(im, token, change)
+        fmt = {"png": "PNG", "webp": "WEBP", "tif": "TIFF", "tiff": "TIFF"}[ext_out]
+        for p in pics:
+            p.info = {}                      # no metadata carried over
+        kw = {"quality": 80 if target == "a:web" else 92} if fmt == "WEBP" else {}
+        pictures.save_frames(pics, durations, dst, fmt, im.info.get("loop", 0), **kw)
+    return True
+
+
 def image_action(src, ext_in, target, dst, opts, token):
     Image = E._pil()
+    if target in RESIZE + ROTATE + ("a:strip", "a:web"):
+        if _edit_all_frames(src, target, dst, token):
+            return
+    else:
+        with Image.open(src) as head:
+            if pictures.frame_count(head) > 1:
+                token.lose(f"Only the first {'page' if ext_in in ('tif', 'tiff') else 'frame'} was used")
     if target == "a:strip" and ext_in in ("jpg", "jpeg"):
         with Image.open(src) as probe:
             upright = probe.getexif().get(274, 1) == 1
@@ -274,16 +325,12 @@ def image_action(src, ext_in, target, dst, opts, token):
             f.write(data)
         return
     if target == "a:web":
-        _long_side(im, 1920).save(dst, "WEBP", quality=80, method=4)
+        _long_side(pictures.to_8bit(im), 1920).save(dst, "WEBP", quality=80, method=4)
         return
     if target in RESIZE:
-        k = int(target[3:]) / 100
-        if im.mode == "P":
-            im = im.convert("RGBA")
-        im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.Resampling.LANCZOS)
+        im = _resized(pictures.to_8bit(im), target)
     elif target in ROTATE:
-        T = Image.Transpose
-        im = im.transpose({"a:rotr": T.ROTATE_270, "a:rotl": T.ROTATE_90, "a:rot180": T.ROTATE_180}[target])
+        im = _turned(im, target)
     _save_like(im, ext_out, dst, icc)
 
 
@@ -460,13 +507,46 @@ def fit_pdf(src, limit, dst, progress, token):
     raise E.BadInput(f"Can't get this PDF under {human(limit)}")
 
 
+def without_details(src, dst, token, turn=0):
+    """Copy the pages into a fresh PDF, which has no author, title or other document details. Filled-in form
+    fields are printed onto the page first so their text isn't lost. `turn` rotates every page."""
+    import pypdfium2 as pdfium
+    doc = E._open_pdf(src)
+    new = pdfium.PdfDocument.new()
+    try:
+        if doc.get_formtype():
+            doc.init_forms()
+            for i in range(len(doc)):
+                token.check()
+                page = doc[i]
+                page.flatten()
+                page.close()
+        new.import_pages(doc)
+        if turn:
+            for i in range(len(new)):
+                token.check()
+                page = new[i]
+                page.set_rotation((page.get_rotation() + turn) % 360)
+                page.close()
+        new.save(dst)
+    finally:
+        new.close()
+        doc.close()
+
+
 def pdf_action(src, target, dst, opts, progress, token, created):
     """Returns the main result when it is not `dst` (a folder of single pages)."""
     import pypdfium2 as pdfium
     with E._PDFIUM_LOCK:
         if target in ("a:wa", "a:discord", "a:email", "a:size"):
             limit = {"a:wa": WA_FILE_LIMIT, "a:discord": DISCORD_LIMIT, "a:email": EMAIL_LIMIT}.get(target)
-            fit_pdf(src, limit or int(opts["bytes"]), dst, progress, token)
+            with tempfile.TemporaryDirectory(prefix="hc-", ignore_cleanup_errors=True) as tmp:
+                clean = os.path.join(tmp, "clean.pdf")
+                without_details(src, clean, token)
+                fit_pdf(clean, limit or int(opts["bytes"]), dst, progress, token)
+            return None
+        if target in ROTATE:
+            without_details(src, dst, token, {"a:rotr": 90, "a:rotl": 270, "a:rot180": 180}[target])
             return None
         if target == "a:small":
             _recompress_images(src, dst, 1600, 70, token)
@@ -475,19 +555,12 @@ def pdf_action(src, target, dst, opts, progress, token, created):
             return None
         doc = E._open_pdf(src)
         try:
-            if target in ROTATE:
-                turn = {"a:rotr": 90, "a:rotl": 270, "a:rot180": 180}[target]
-                for i in range(len(doc)):
-                    token.check()
-                    page = doc[i]
-                    page.set_rotation((page.get_rotation() + turn) % 360)
-                    page.close()
-                doc.save(dst)
-                return None
             if target == "a:split":
                 n = min(len(doc), E.PDF_MAX_PAGES)
                 if n < 2:
                     raise E.BadInput("This PDF has only one page")
+                if len(doc) > n:
+                    token.lose(f"Only the first {n} of {len(doc)} pages were split")
                 parent = os.path.dirname(dst)
                 os.remove(dst)
                 created.remove(dst)

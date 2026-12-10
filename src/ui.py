@@ -568,7 +568,7 @@ class Popup(Frame):
         ig.setVerticalSpacing(1)
         ig.setColumnStretch(1, 1)
         self.info_rows = []
-        for i in range(5):
+        for i in range(6):
             k, v = QLabel(objectName="key"), QLabel(objectName="value")
             ig.addWidget(k, i, 0)
             ig.addWidget(v, i, 1)
@@ -577,7 +577,7 @@ class Popup(Frame):
         self.btn_sha.setCursor(Qt.PointingHandCursor)
         self.btn_sha.setFocusPolicy(Qt.NoFocus)
         self.btn_sha.clicked.connect(lambda: self.sha_wanted.emit(self.path))
-        ig.addWidget(self.btn_sha, 5, 0, 1, 2, Qt.AlignLeft)
+        ig.addWidget(self.btn_sha, 6, 0, 1, 2, Qt.AlignLeft)
         bl.addWidget(self.info_box)
         bl.addStretch(1)
         self.foot = QLabel("Saves a copy and puts it on your clipboard", objectName="hint")

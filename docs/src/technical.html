@@ -54,14 +54,17 @@ processes that forward jobs to the running instance over a per-user named pipe.<
 <thead><tr><th>Module</th><th>Lines</th><th>Responsibility</th><th>Key objects</th></tr></thead>
 <tbody>
 <tr><td class="k"><code>src\app.py</code></td><td>161</td><td>Entry point, single-instance mutex, CLI (<code>--convert</code>, <code>--trim</code>, <code>--welcome</code>, <code>--quit</code>, <code>--cleanup</code>), strict message validation</td><td><code>main</code>, <code>valid_msg</code>, <code>client</code></td></tr>
-<tr><td class="k"><code>src\tray.py</code></td><td>643</td><td>Qt application: tray menu, 25 ms poll, hover handling, job start/progress/done, trim, IPC dispatch, help/welcome</td><td><code>App</code>, <code>Bridge</code> (signals)</td></tr>
-<tr><td class="k"><code>src\locate.py</code></td><td>318</td><td>"Which file is under (x, y)": UIA hit test, folder path per Explorer window, selection</td><td><code>Locator</code>, <code>LookupWorker</code></td></tr>
-<tr><td class="k"><code>src\engine.py</code></td><td>1210</td><td>Format tables, allow-list, input validation, output reservation, all conversions, cancellation</td><td><code>targets_for</code>, <code>convert</code>, <code>CancelToken</code></td></tr>
-<tr><td class="k"><code>src\extras.py</code></td><td>600</td><td>Share presets, size targets, image/PDF edits, lossless JPEG metadata removal, file inspection, SHA-256</td><td><code>run</code>, <code>strip_jpeg</code>, <code>inspect</code></td></tr>
-<tr><td class="k"><code>src\jobs.py</code></td><td>184</td><td>Batches, bounded pools (light/media/office), progress throttling, cancel</td><td><code>JobManager</code>, <code>Batch</code></td></tr>
+<tr><td class="k"><code>src\tray.py</code></td><td>734</td><td>Qt application: tray menu, 25 ms poll, hover handling, job start/progress/done, trim, IPC dispatch, help/welcome</td><td><code>App</code>, <code>Bridge</code> (signals)</td></tr>
+<tr><td class="k"><code>src\locate.py</code></td><td>385</td><td>"Which file is under (x, y)": UIA hit test, folder path per Explorer window, selection</td><td><code>Locator</code>, <code>LookupWorker</code></td></tr>
+<tr><td class="k"><code>src\engine.py</code></td><td>1442</td><td>Format tables, allow-list, input validation, output reservation, all conversions, cancellation</td><td><code>targets_for</code>, <code>convert</code>, <code>CancelToken</code></td></tr>
+<tr><td class="k"><code>src\extras.py</code></td><td>664</td><td>Share presets, size targets, image/PDF edits, lossless JPEG metadata removal, file inspection, SHA-256</td><td><code>run</code>, <code>strip_jpeg</code>, <code>inspect</code></td></tr>
+<tr><td class="k"><code>src\offline.py</code></td><td>173</td><td>Removes web links from Office files before Office opens them</td><td><code>prepare</code></td></tr>
+<tr><td class="k"><code>src\sheets.py</code></td><td>59</td><td>Reads CSV so text, accents and leading zeros survive and formulas never run</td><td><code>read</code></td></tr>
+<tr><td class="k"><code>src\pictures.py</code></td><td>48</td><td>16-bit pictures, transparency, animations and multi-page images</td><td><code>frames</code></td></tr>
+<tr><td class="k"><code>src\jobs.py</code></td><td>209</td><td>Batches, bounded pools (light/media/office), progress throttling, cancel</td><td><code>JobManager</code>, <code>Batch</code></td></tr>
 <tr><td class="k"><code>src\hotkeys.py</code></td><td>49</td><td>Shift+1..9 quick picks: <code>RegisterHotKey</code> only while the pick list is showing, released in every other state</td><td><code>PickKeys</code></td></tr>
 <tr><td class="k"><code>src\ipc.py</code></td><td>187</td><td>Per-user named pipe server/client with DACL, size cap and timeouts</td><td><code>Server</code>, <code>send</code></td></tr>
-<tr><td class="k"><code>src\ui.py</code></td><td>1129</td><td>Popup, trim panel, settings dialog (+ the settings text table), icons, thumbnails</td><td><code>Popup</code>, <code>TrimPanel</code>, <code>SettingsDialog</code>, <code>SETTINGS_TEXT</code></td></tr>
+<tr><td class="k"><code>src\ui.py</code></td><td>1326</td><td>Popup, trim panel, settings dialog (+ the settings text table), icons, thumbnails</td><td><code>Popup</code>, <code>TrimPanel</code>, <code>SettingsDialog</code>, <code>SETTINGS_TEXT</code></td></tr>
 <tr><td class="k"><code>src\welcome.py</code></td><td>371</td><td>First-run / help window (imported only when shown)</td><td><code>Welcome</code>, <code>Switch</code></td></tr>
 <tr><td class="k"><code>src\shellmenu.py</code></td><td>153</td><td>HKCU "Convert to…" cascading verbs: install / uninstall / up-to-date check</td><td><code>install</code>, <code>uninstall</code></td></tr>
 <tr><td class="k"><code>src\prefs.py</code></td><td>80</td><td>Settings + smart chip order, sanitised on load, atomic writes</td><td><code>Prefs</code>, <code>DEFAULTS</code>, <code>LIMITS</code></td></tr>
@@ -239,7 +242,7 @@ HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F3B2A41-…}_is1   (S
 <tbody>
 <tr><td class="k">Process hardening</td><td><code>common.harden_process</code>: <code>SetDllDirectoryW("")</code> removes the CWD from DLL search; <code>chdir</code> to the app-data folder (Explorer starts verbs in the file's folder).</td></tr>
 <tr><td class="k">Executable lookup</td><td><code>common.find_exe</code>: own folder, <code>bin\</code>, absolute PATH entries, known install dirs; the CWD is never searched (unlike <code>shutil.which</code>).</td></tr>
-<tr><td class="k">Subprocesses</td><td>argument lists only, never <code>shell=True</code>; <code>stdin=DEVNULL</code>, <code>CREATE_NO_WINDOW</code>, <code>cwd</code> = the tool's folder; stderr to a temp file; timeouts (ffmpeg 3600 s, pandoc 600 s, probe 60 s).</td></tr>
+<tr><td class="k">Subprocesses</td><td>argument lists only, never <code>shell=True</code>; <code>stdin=DEVNULL</code>, <code>CREATE_NO_WINDOW</code>, <code>cwd</code> = the tool's folder (a private temp folder for pandoc); cancel kills child processes too; stderr to a temp file; timeouts (ffmpeg 3600 s, pandoc 600 s, probe 60 s).</td></tr>
 <tr><td class="k">Input validation</td><td><code>engine.validate_source</code>: str, 3–32000 chars, no NUL; no UNC/<code>//</code>; absolute; drive-letter path, no <code>:</code> after it (ADS); drive type removable/fixed/RAM; <code>lstat</code> regular file; reparse points rejected except cloud/dedup tags; real path must stay in its folder.</td></tr>
 <tr><td class="k">Allow-list</td><td><code>engine.is_allowed</code> used by popup, <code>valid_msg</code>, <code>Prefs</code> and <code>convert()</code>. Output extensions must match <code>^[a-z0-9]{1,5}$</code>.</td></tr>
 <tr><td class="k">Outputs</td><td><code>reserve_output</code>: <code>O_CREAT|O_EXCL</code>, same folder enforced, stem ≤ 150 chars; partial outputs deleted on error/cancel.</td></tr>
@@ -247,7 +250,8 @@ HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F3B2A41-…}_is1   (S
 <tr><td class="k">Pictures</td><td><code>Image.MAX_IMAGE_PIXELS</code> = 120 MP, decompression bombs → "Image too large"; thumbnails only for JPG/PNG/WEBP/BMP ≤ 40 MB and ≤ 80 MP, draft-mode decode.</td></tr>
 <tr><td class="k">PDF</td><td>≤ 40 MP per rendered page (DPI lowered), ≤ 500 pages, password PDFs refused, PDFium calls serialised by a lock.</td></tr>
 <tr><td class="k">Office</td><td><code>DispatchEx</code> private instance; <code>AutomationSecurity = 3</code> (macros force-disabled); read-only open, not added to MRU; <code>UpdateLinksAtOpen</code> off and restored; alerts off; dummy password so protected files fail; 180 s watchdog kills only our PID (Word found by unique caption, Excel by HWND, PowerPoint by new PID; a shared PowerPoint is never quit or killed).</td></tr>
-<tr><td class="k">Pandoc</td><td>always <code>--sandbox</code>; <code>--</code> before the input path.</td></tr>
+<tr><td class="k">Pandoc</td><td>always <code>--sandbox</code>; <code>--</code> before the input path; raw LaTeX and raw output blocks off; only pictures inside the document's own folder are embedded. PDF is made with Word or Typst, never LaTeX or an HTML engine (they can read other files or go online).</td></tr>
+<tr><td class="k">Web links in documents</td><td><code>offline.prepare</code> gives Office a cleaned copy: linked pictures replaced by a blank one, remote templates dropped, web formulas and web fields disabled; a file that is not really an Office document is refused. CSV is parsed by <code>sheets.read</code> and written as values, so Excel never runs its formulas. Old binary <code>.doc</code>/<code>.ppt</code> files cannot be cleaned.</td></tr>
 <tr><td class="k">IPC</td><td>pipe name <code>Recaster-</code> + SHA-256(user SID)[:16]; DACL: user + SYSTEM; <code>PIPE_REJECT_REMOTE_CLIENTS</code>; <code>FILE_FLAG_FIRST_PIPE_INSTANCE</code>; inbound only; 8 KB cap; 2 s read timeout; client uses <code>SECURITY_IDENTIFICATION</code>; JSON object with exact key sets; re-validated on the main thread.</td></tr>
 <tr><td class="k">Registry</td><td>HKCU only; fully quoted commands; menu items only from the allow-list; uninstall removes verbs and Run value that point at that copy.</td></tr>
 <tr><td class="k">Persistence</td><td>JSON type/range checked on load, bounded, atomic writes.</td></tr>
@@ -336,6 +340,7 @@ T["avif"] = ["png", "jpg", "webp", "pdf", "gif"]</code></pre>
 <tr><td><code>test_common.py</code></td><td>quoting, command lines, autostart repair, https-only links, PDF DPI cap, paragraph grouping</td></tr>
 <tr><td><code>test_extras.py</code></td><td>real conversions: share limits, size targets, metadata removal, rotate/resize, PDF compress/pages/split, inspect, tabs</td></tr>
 <tr><td><code>test_pdf_engine.py</code></td><td>PDF → PNG/JPG/TXT on a hand-written PDF, multi-page naming, cleanup on failure</td></tr>
+<tr><td><code>test_fixes.py</code></td><td>offline guarantees (against a local test server), no overwriting, namesake hover, spreadsheet text, animations, metadata, error messages</td></tr>
 </tbody></table>
 <h3>Manual checklist (generated files only)</h3>
 <ul>

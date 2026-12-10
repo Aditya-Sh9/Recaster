@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.1.1
+A security and bug-fix release. Everyone on 1.1.0 or older should update.
+
+**Security**
+- Documents can no longer make your PC go online: web formulas in CSV and Excel files, linked pictures and templates in Office files, and web pictures in Markdown/HTML are never loaded.
+- A Markdown file can no longer copy other files from your PC into its PDF. LaTeX is no longer used; PDFs from Markdown/HTML are made with Word (or Typst).
+- A web page renamed to `.doc`, `.docx` or `.xlsx` is refused.
+
+**Your files**
+- Fixed: a GIF with `%d` in its name could overwrite another file when converted to PNG or WebP.
+- Fixed: with file extensions hidden, hovering could pick a different file with the same name.
+- "Move original to the Recycle Bin" now keeps the original whenever the new file doesn't hold everything (for example video to MP3, or only the first frame).
+- Shared, resized-to-fit and rotated PDFs no longer carry the author and title.
+
+**Conversions**
+- Excel to CSV keeps every language (UTF-8), and saves one file per sheet.
+- CSV to Excel keeps accents, leading zeros, long numbers and text that looks like a date.
+- Phone photos convert the right way up.
+- Animations and multi-page TIFFs keep all their frames where the format allows; otherwise Recaster says so.
+- 16-bit pictures no longer come out white; transparency survives WebP.
+- Markdown/HTML to Word, PDF, EPUB or ODT includes the pictures that sit beside the file.
+- MP4 with subtitles converts to MKV. Very small videos convert on PCs with an NVIDIA card.
+- PDFs over 500 pages say that only the first 500 were done. A scanned PDF to TXT says there is no text.
+- Cancelling a document conversion stops everything it started.
+- Error messages are written in plain words. The Info tab shows the "Changed" date.
+
 ## 1.1.0
 - **New popup with tabs:** Most used, Convert, Share, Edit, Info. It opens on what you use most, and no tab has more than a handful of buttons.
 - **Share presets** for WhatsApp, Discord (under 19 MB), Twitter, email, square post and WebP. The result is put on the clipboard, ready for Ctrl+V, with location and camera details removed.

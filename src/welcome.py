@@ -307,7 +307,7 @@ class Welcome(QDialog):
         self.sw_menu.toggled.connect(self._menu)
 
         tray = QLabel("Where is it? Recaster runs quietly in the <b>system tray</b>, bottom-right next to "
-                      "the clock. If you don't see its purple icon, click the <b>^</b> arrow there. You can drag "
+                      "the clock. If you don't see its icon (a green arrow), click the <b>^</b> arrow there. You can drag "
                       "the icon onto the taskbar to keep it visible.", objectName="tray")
         tray.setWordWrap(True)
         root.addWidget(tray)

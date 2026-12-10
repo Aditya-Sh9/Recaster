@@ -14,6 +14,27 @@ from common import short
 log = logging.getLogger("hc.jobs")
 
 
+def friendly_error(e):
+    """One line a person can act on, without error codes or file paths."""
+    kind = type(e).__name__
+    if kind == "UnidentifiedImageError":
+        return "This picture is damaged or not really a picture"
+    if kind == "com_error":                      # Office: (code, text, (.., app, what happened, ..), ..)
+        info = e.args[2] if len(e.args) > 2 else None
+        what = info[2] if info and len(info) > 2 else None
+        if what and what.strip():
+            return what.strip().splitlines()[0][:90]
+        return "Office couldn't open this file"
+    if isinstance(e, PermissionError):
+        return "No permission to save in this folder"
+    if isinstance(e, MemoryError):
+        return "Not enough memory for this file"
+    if isinstance(e, OSError) and (e.errno == 28 or getattr(e, "winerror", None) == 112):
+        return "The disk is full"
+    text = str(e).strip()
+    return text.splitlines()[-1][:90] if text else kind
+
+
 class Batch:
     __slots__ = ("id", "items", "target", "token", "n", "done", "ok", "failed", "cancelled", "outputs",
                  "errors", "frac", "futures", "origin", "t0", "finished", "_last_emit", "bytes_in", "bytes_out", "recycled")
@@ -128,13 +149,17 @@ class JobManager:
                     size_out = engine.output_size(outs)
                     first = engine.first_file(outs)
                     if first and opts and opts.get("recycle") and not target.startswith("a:") and not b.token.cancelled:
-                        recycled = engine.recycle_original(src, first)
+                        ext_in = os.path.splitext(src)[1].lower().lstrip(".")
+                        if engine.loses_content(ext_in, target) or b.token.lost_something():
+                            b.token.note("Original kept: the new file doesn't have everything")
+                        else:
+                            recycled = engine.recycle_original(src, first)
         except engine.Cancelled:
             cancelled = True
         except engine.BadInput as e:
             err = str(e)[:90]
         except BaseException as e:  # nothing may escape a worker
-            err = (str(e) or type(e).__name__).strip().splitlines()[-1][:90] if str(e) else type(e).__name__
+            err = friendly_error(e)
             log.error("job failed (%s -> %s): %s", short(src), target, type(e).__name__, exc_info=True)
         finally:
             b.frac.pop(i, None)

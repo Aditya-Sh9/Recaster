@@ -15,7 +15,7 @@ user32 = ctypes.windll.user32
 GA_ROOT = 2
 
 # UIA ids
-P_RECT, P_CTYPE, P_NAME, P_CLASS = 30001, 30003, 30005, 30012
+P_RECT, P_CTYPE, P_NAME, P_CLASS, P_AID = 30001, 30003, 30005, 30012, 30011
 T_LISTITEM, T_LIST, T_GROUP, T_DATAITEM, T_TREEITEM = 50007, 50008, 50026, 50029, 50024
 EXPLORER_ROOTS = {"CabinetWClass", "ExploreWClass", "Progman", "WorkerW"}
 
@@ -36,6 +36,30 @@ def _title(hwnd):
     return b.value
 
 
+def extensions_hidden():
+    """Explorer's "File name extensions" switch (hidden is the Windows default)."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced") as k:
+            return winreg.QueryValueEx(k, "HideFileExt")[0] != 0
+    except OSError:
+        return True
+
+
+def view_item_path(w, index):
+    """Path of the item at `index` in an Explorer window's view. UI Automation numbers list items the same way."""
+    import pythoncom
+    from win32com.shell import shell, shellcon
+    sp = w._oleobj_.QueryInterface(pythoncom.IID_IServiceProvider)
+    browser = sp.QueryService(shell.SID_STopLevelBrowser, shell.IID_IShellBrowser)
+    view = browser.QueryActiveShellView().QueryInterface(shell.IID_IFolderView)
+    if not 0 <= index < view.ItemCount(shellcon.SVGIO_ALLVIEW):
+        return None
+    folder = view.GetFolder(shell.IID_IShellFolder)
+    return folder.GetDisplayNameOf([view.Item(index)], shellcon.SHGDN_FORPARSING)
+
+
 def root_at(x, y):
     h = user32.WindowFromPoint(wintypes.POINT(x, y))
     r = user32.GetAncestor(h, GA_ROOT) if h else 0
@@ -54,7 +78,7 @@ class Locator:
         self.ia = comtypes.client.CreateObject("{ff48dba4-60ef-4201-aa87-54103eef594e}",
                                                interface=self.UIA.IUIAutomation)
         cr = self.ia.CreateCacheRequest()
-        for p in (P_RECT, P_CTYPE, P_NAME, P_CLASS):
+        for p in (P_RECT, P_CTYPE, P_NAME, P_CLASS, P_AID):
             cr.AddProperty(p)
         self.cr = cr
         self.walker = self.ia.ControlViewWalker
@@ -69,8 +93,17 @@ class Locator:
         r = el.CachedBoundingRectangle
         return el.CachedControlType, el.CachedName or "", el.CachedClassName or "", (r.left, r.top, r.right, r.bottom)
 
+    @staticmethod
+    def _index(el):
+        try:
+            aid = el.CachedAutomationId or ""
+        except Exception:
+            return None
+        return int(aid) if aid.isdigit() else None
+
     def item_at(self, x, y):
-        """-> (name, rect, how) or (None, None, reason)."""
+        """-> (name, rect, how) or (None, None, reason). Also sets self.hit_index (position in the view)."""
+        self.hit_index = None
         el = self.ia.ElementFromPointBuildCache(self.UIA.tagPOINT(x, y), self.cr)
         chain, container = [], None
         for _ in range(4):  # Edit/Image label -> ListItem -> Group -> List
@@ -79,6 +112,7 @@ class Locator:
             ct, name, cls, rect = self._info(el)
             chain.append((ct, name[:40], cls))
             if ct in (T_LISTITEM, T_DATAITEM) and name:
+                self.hit_index = self._index(el)
                 return name, rect, "hit"
             if ct == T_TREEITEM:
                 return None, None, "tree"
@@ -92,13 +126,16 @@ class Locator:
         # ourselves with "cell" tolerance. One round trip fetches every item with its rect.
         arr = container.FindAllBuildCache(self.UIA.TreeScope_Descendants if chain[-1][0] == T_LIST
                                           else self.UIA.TreeScope_Children, self.cond_item, self.cr)
-        items = []
+        items, indexes = [], {}
         for i in range(arr.Length):
-            _, name, _, r = self._info(arr.GetElement(i))
+            item = arr.GetElement(i)
+            _, name, _, r = self._info(item)
             if name and r[2] > r[0]:
                 items.append((name, r))
+                indexes[(name, r)] = item
         best = self._cell_hit(items, x, y)
         if best:
+            self.hit_index = self._index(indexes[best])
             return best[0], best[1], f"cell({len(items)})"
         return None, None, f"empty({len(items)}) {chain}"
 
@@ -174,19 +211,42 @@ class Locator:
         return res
 
     @staticmethod
-    def _match(folder, name):
+    def _matches(folder, name, hidden):
+        """Every file in `folder` that Explorer could be showing as `name`."""
         if not os.path.isdir(folder):
-            return None
+            return []
         direct = os.path.join(folder, name)
-        if os.path.isfile(direct):
-            return direct
+        found = [direct] if os.path.isfile(direct) else []
+        if found and not hidden:
+            return found                  # full names are shown, so this is the one
         try:
             for e in os.scandir(folder):  # extensions hidden: match on stem
                 if os.path.splitext(e.name)[0] == name and e.is_file():
-                    return e.path
+                    found.append(e.path)
         except OSError:
             pass
-        return None
+        return found
+
+    @classmethod
+    def _match(cls, folder, name, hidden=None):
+        """The one file shown as `name`, or None if there is none, or more than one could be it."""
+        found = cls._matches(folder, name, extensions_hidden() if hidden is None else hidden)
+        return found[0] if len(found) == 1 else None
+
+    @staticmethod
+    def _by_index(w, index, name):
+        """The file at that position in the window, if its name agrees with what is under the cursor."""
+        if w is None or index is None:
+            return None
+        try:
+            p = view_item_path(w, index)
+        except Exception:
+            log.debug("view lookup failed", exc_info=True)
+            return None
+        if not p or not os.path.isfile(p):
+            return None
+        base = os.path.basename(p)
+        return p if name in (base, os.path.splitext(base)[0]) else None
 
     @staticmethod
     def _match_virtual(w, name):
@@ -202,14 +262,21 @@ class Locator:
             pass
         return None
 
-    def path_for(self, hwnd, cls, name):
-        """-> (path or None, shell window the file was found in or None)."""
+    def path_for(self, hwnd, cls, name, index=None):
+        """-> (path or None, shell window the file was found in or None). When several files share the shown
+        name, only the window's own item number decides; guessing could convert the wrong file."""
+        hidden = extensions_hidden()
         for refresh in (False, True):
             cands = self.folders_for(hwnd, cls, refresh)
             for p, w in cands:
-                hit = self._match(p, name)
-                if hit:
-                    return hit, w
+                found = self._matches(p, name, hidden)
+                if len(found) == 1:
+                    return found[0], w
+                if found:
+                    hit = self._by_index(w, index, name)
+                    if hit and os.path.normcase(os.path.dirname(hit)) == os.path.normcase(os.path.normpath(p)):
+                        return hit, w
+                    continue
                 if os.path.isdir(os.path.join(p, name)):
                     return None, None  # it's a folder in a known-good location; no need to refresh
             for p, w in cands:
@@ -263,7 +330,7 @@ class Locator:
             return None, info
         info["name"] = name
         info["rect"] = rect
-        path, w = self.path_for(hwnd, cls, name)
+        path, w = self.path_for(hwnd, cls, name, self.hit_index)
         if path and cls in ("CabinetWClass", "ExploreWClass"):
             try:
                 sel = self.selection(w, path)
