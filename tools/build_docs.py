@@ -25,8 +25,8 @@ import common  # noqa: E402
 import engine  # noqa: E402
 import prefs  # noqa: E402
 
-# Measured on the installed v1.0.0 exe during the installer end-to-end test.
-EXE_RSS = "measured during the installer test"
+# Measured on the built exe (tools/benchmark.py --idle).
+EXE_RSS = "73 MB working set"
 
 GUIDES = [("friendly.html", "Recaster-Friendly-Guide", "Friendly guide"),
           ("technical.html", "Recaster-Technical-Guide", "Technical guide")]
@@ -216,7 +216,19 @@ def actions_table():
     rows = [("a:trim", "Video + audio", "Stream copy (instant) or Precise re-encode", "name (trimmed).ext"),
             ("a:audio", "Video", "libmp3lame VBR q2", "name.mp3"),
             ("a:compress", "Video", "x264 CRF (setting) or NVENC CQ = CRF+2, AAC 128k", "name (compressed).mp4"),
-            ("a:wa", "Video", "bitrate = 16 MB budget ÷ duration, up to 3 tries", "name (WhatsApp).mp4"),
+            ("a:wa", "Video, audio, image, PDF", "video ≤63 MB; image ≤1600 px JPEG; PDF copied", "name (WhatsApp).ext"),
+            ("a:discord", "Video, audio, image, PDF", "bitrate or quality chosen to stay under 19 MB", "name (Discord).ext"),
+            ("a:email", "Video, audio, image, PDF", "under 18 MB (images under 1 MB)", "name (email).ext"),
+            ("a:twitter", "Video, image", "720p video; image ≤1600 px", "name (Twitter).ext"),
+            ("a:square", "Image", "centre crop to 1080 × 1080", "name (square).jpg"),
+            ("a:web", "Image", "WebP quality 80, ≤1920 px", "name (web).webp"),
+            ("a:size", "Video, audio, image, PDF", "your size: quality, then pixels or bitrate are lowered", "name (under N).ext"),
+            ("a:strip", "Video, audio, image, PDF", "JPEG and media: no re-encode", "name (no metadata).ext"),
+            ("a:rotr", "Video, image, PDF", "right, left or 180°", "name (rotated).ext"),
+            ("a:r50", "Image", "75%, 50% or 25%", "name (50%).ext"),
+            ("a:small", "PDF", "pictures re-saved at ≤1600 px, text untouched", "name (compressed).pdf"),
+            ("a:pages", "PDF", "copies the pages you type", "name (pages).pdf"),
+            ("a:split", "PDF", "one file per page", "folder"),
             ("a:1080", "Video", "scale to ≤1080 lines, never upscales", "name (1080p).mp4"),
             ("a:720", "Video", "≤720 lines", "name (720p).mp4"),
             ("a:480", "Video", "≤480 lines", "name (480p).mp4")]

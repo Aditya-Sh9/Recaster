@@ -1,5 +1,5 @@
 ﻿; Recaster per-user installer (Inno Setup 6). Built by build.bat -> tools\release.py:
-;   ISCC.exe /DAppVersion=1.0.0 /DSourceDir=<repo>\dist\Recaster /O<repo>\dist\release installer\Recaster.iss
+;   ISCC.exe /DAppVersion=1.1.0 /DSourceDir=<repo>\dist\Recaster /O<repo>\dist\release installer\Recaster.iss
 ;
 ; Security / footprint:
 ;   * PrivilegesRequired=lowest: never asks for admin, installs to %LOCALAPPDATA%\Programs\Recaster.
@@ -9,7 +9,7 @@
 ;     outputs), then Restart Manager closes anything still holding files in {app}.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.1.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\dist\Recaster"

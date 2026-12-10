@@ -25,7 +25,7 @@ python -m PyInstaller --noconfirm --clean --onedir --windowed --name Recaster ^
   --hidden-import win32security --hidden-import ntsecuritycon --hidden-import win32pipe --hidden-import win32file ^
   --hidden-import win32event --hidden-import winerror ^
   --hidden-import comtypes.client --hidden-import comtypes.stream ^
-  --hidden-import pillow_heif --hidden-import pypdfium2 --hidden-import welcome --hidden-import PySide6.QtSvg ^
+  --hidden-import pillow_heif --hidden-import pypdfium2 --hidden-import pypdfium2.raw --hidden-import welcome --hidden-import extras --hidden-import PySide6.QtSvg ^
   --collect-submodules uiautomation --collect-data uiautomation ^
   --exclude-module PySide6.QtWebEngineCore --exclude-module PySide6.QtWebEngineWidgets ^
   --exclude-module PySide6.QtQml --exclude-module PySide6.QtQuick --exclude-module PySide6.QtPdf ^

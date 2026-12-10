@@ -52,36 +52,41 @@ def badge(x, y, text, color, size=34):
             f'font-size="{10 if len(text) > 3 else 11 if len(text) > 1 else 16}" font-weight="700" fill="{color}">{escape(text)}</text>')
 
 
-def popup(x, y, title, sub, icon, convs, acts, hover=None, width=None):
-    """Returns (svg, w, h). convs/acts: [(text, cat)]."""
-    inner = []
+TABS = ("Most used", "Convert", "Share", "Edit", "Info")
+
+
+def popup(x, y, title, sub, icon, items, tab="Most used", hover=None, width=292):
+    """Returns (svg, w, h). items: button labels of the open tab (two columns)."""
     cx, cy = x + 12, y + 10
-    inner.append(icon(cx, cy))
-    inner.append(f'<text x="{cx + 43}" y="{cy + 15}" font-size="12" font-weight="600" fill="#f2f2f7">{escape(title)}</text>')
-    inner.append(f'<text x="{cx + 43}" y="{cy + 30}" font-size="11" fill="#9d9db2">{escape(sub)}</text>')
-    cy += 46
-    maxw = 0
-    for label, items in (("CONVERT TO", convs), ("ACTIONS", acts)):
-        if not items:
-            continue
-        inner.append(f'<text x="{cx}" y="{cy + 9}" font-size="11" font-weight="600" letter-spacing="1" fill="#8a8aa0">{label}</text>')
-        cy += 15
-        rx = cx
-        for i, (t, cat) in enumerate(items):
-            if i and i % 6 == 0:
-                rx = cx
-                cy += 31
-            s, w = chip(rx, cy, t, cat, hover == t, key=str(i + 1) if label == "CONVERT TO" and i < 9 else None)
-            inner.append(s)
-            rx += w + 5
-            maxw = max(maxw, rx - x)
-        cy += 34
-    w = width or max(maxw + 7, tw(title, 12) + 70, 250)
-    h = cy - y + 4
-    frame = (f'<rect x="{x + 1}" y="{y + 1}" width="{w - 2:.0f}" height="{h - 2}" rx="14" fill="#14141c" fill-opacity="0.98" '
+    inner = [icon(cx, cy),
+             f'<text x="{cx + 43}" y="{cy + 15}" font-size="12" font-weight="600" fill="#f2f2f7">{escape(title)}</text>',
+             f'<text x="{cx + 43}" y="{cy + 30}" font-size="11" fill="#9d9db2">{escape(sub)}</text>']
+    cy += 44
+    inner.append(f'<rect x="{cx}" y="{cy}" width="{width - 24}" height="1" fill="#ffffff" fill-opacity="0.08"/>')
+    cy += 18
+    tx = cx
+    for name in TABS:
+        w = tw(name, 11)
+        on = name == tab
+        inner.append(f'<text x="{tx:.0f}" y="{cy}" font-size="11" font-weight="600" fill="{"#f2f2f7" if on else "#9d9db2"}">{name}</text>')
+        if on:
+            inner.append(f'<rect x="{tx:.0f}" y="{cy + 7}" width="{w:.0f}" height="2" fill="#f2f2f4"/>')
+        tx += w + 15
+    cy += 17
+    bw = (width - 24 - 6) / 2
+    for i, t in enumerate(items):
+        bx, by = cx + (i % 2) * (bw + 6), cy + (i // 2) * 35
+        hot = t == hover
+        inner.append(f'<rect x="{bx:.0f}" y="{by}" width="{bw:.0f}" height="30" rx="8" '
+                     f'fill="{"#f2f2f4" if hot else "rgba(255,255,255,0.055)"}" stroke="rgba(255,255,255,0.09)"/>'
+                     f'<text x="{bx + 10:.0f}" y="{by + 19}" font-size="11" fill="#8a8aa0">{i + 1}</text>'
+                     f'<text x="{bx + 24:.0f}" y="{by + 19}" font-size="11" font-weight="600" '
+                     f'fill="{"#111114" if hot else "#e9e9f3"}">{escape(t)}</text>')
+    h = cy - y + ((len(items) + 1) // 2) * 35 + 7
+    frame = (f'<rect x="{x + 1}" y="{y + 1}" width="{width - 2}" height="{h - 2}" rx="14" fill="#14141c" fill-opacity="0.98" '
              f'stroke="#ffffff" stroke-opacity="0.14"/>')
-    shadow = f'<rect x="{x + 4}" y="{y + 8}" width="{w - 2:.0f}" height="{h - 2}" rx="14" fill="#000" fill-opacity="0.18"/>'
-    return shadow + frame + "".join(inner), w, h
+    shadow = f'<rect x="{x + 4}" y="{y + 8}" width="{width - 2}" height="{h - 2}" rx="14" fill="#000" fill-opacity="0.18"/>'
+    return shadow + frame + "".join(inner), width, h
 
 
 def cursor(x, y, s=1.0):
@@ -135,10 +140,7 @@ def callout(x, y, n, text, anchor="start"):
             f'font-weight="600" fill="#1c1c28">{escape(text)}</text>')
 
 
-VIDEO_CONV = [(t, "video" if t in ("MKV", "MOV", "WEBM", "MP4") else "image" if t == "GIF" else "audio")
-              for t in ("MKV", "MOV", "WEBM", "GIF", "MP3", "WAV")]
-VIDEO_ACTS = [("✂  Trim", "action"), ("♪  MP3", "action"), ("⇣  Compress", "action"), ("✉  WhatsApp", "action"),
-              ("⤢  Resize ▾", "action")]
+VIDEO_TOP = ["WhatsApp", "Discord", "Trim…", "To MP3"]
 
 
 def mock_hover():
@@ -151,18 +153,18 @@ def mock_hover():
         b.append(file_icon(fx, fy, ext, col, name, hovered=(i == 0)))
     b.append(keycap(40, 390))
     s, w, h = popup(250, 168, "holiday.mp4", "MP4  ·  48.2 MB", lambda x, y: badge(x, y, "MP4", BADGE["video"]),
-                    VIDEO_CONV, VIDEO_ACTS, hover="GIF")
+                    VIDEO_TOP, hover="Discord")
     b.append(s)
     b.append(cursor(236, 150))
     # callouts
     b.append(callout(716, 120, 1, "Point at a file"))
     b.append(callout(716, 168, 2, "Hold Shift"))
-    b.append(callout(716, 216, 3, "Click a format"))
+    b.append(callout(716, 216, 3, "Click what you need"))
     b.append(f'<text x="704" y="268" font-size="12.5" fill="#475569">The new file is saved next to</text>'
-             f'<text x="704" y="286" font-size="12.5" fill="#475569">the original: holiday.gif</text>'
-             f'<text x="704" y="318" font-size="12.5" fill="#475569">Your original is never changed.</text>'
+             f'<text x="704" y="286" font-size="12.5" fill="#475569">the original: holiday (Discord).mp4</text>'
+             f'<text x="704" y="318" font-size="12.5" fill="#475569">and copied, so Ctrl+V sends it.</text>'
              f'<text x="704" y="350" font-size="12.5" fill="#475569">Shortcut: press 1 to 9 to pick the</text>'
-             f'<text x="704" y="368" font-size="12.5" fill="#475569">format with the number beside it.</text>')
+             f'<text x="704" y="368" font-size="12.5" fill="#475569">button with the number beside it.</text>')
     return svg(W, H, "".join(b), "Recaster popup over File Explorer (illustration)",
                "A File Explorer window with a video file under the mouse pointer and the Recaster popup offering formats and actions.")
 
@@ -174,13 +176,13 @@ def card(x, y, w, h):
 
 
 def mock_states():
-    W, H = 1220, 170
+    W, H = 1220, 215
     b = [f'<rect width="{W}" height="{H}" fill="#ffffff"/>']
     head = lambda x, t: f'<text x="{x}" y="24" font-size="13" font-weight="700" fill="{INK}">{t}</text>'
     # 1 pick
     b.append(head(20, "1 · Pick"))
     s, w, h = popup(20, 40, "photo.png", "PNG  ·  2.4 MB", lambda x, y: badge(x, y, "PNG", TILE),
-                    [("JPG", "image"), ("WEBP", "image"), ("PDF", "pdf"), ("GIF", "image"), ("ICO", "image")], [], hover="JPG")
+                    ["WhatsApp", "Discord", "To JPG", "Under a size…"], hover="WhatsApp")
     b.append(s)
     # 2 working
     x, y = 385, 40
@@ -317,19 +319,19 @@ def mock_tray():
 
 
 def mock_multi():
-    W, H = 900, 330
+    W, H = 900, 360
     b = [f'<rect width="{W}" height="{H}" fill="#ffffff"/>', explorer(20, 20, 520, 290, "Pictures", "This PC › Pictures")]
     files = [("JPG", "#0d9488", "beach.jpg", True), ("PNG", "#0d9488", "cat.png", True), ("HEIC", "#0d9488", "IMG_7.heic", True),
              ("MP4", "#475569", "clip.mp4", False)]
     for i, (ext, col, name, sel) in enumerate(files):
         b.append(file_icon(180 + i * 88, 120, ext, col, name, selected=sel))
-    s, w, h = popup(560, 70, "3 files selected", "HEIC · JPG · PNG", lambda x, y: badge(x, y, "3", ACCENT),
-                    [("WEBP", "image"), ("PDF", "pdf"), ("GIF", "image")], [], hover="WEBP", width=260)
+    s, w, h = popup(560, 50, "3 files selected", "HEIC · JPG · PNG", lambda x, y: badge(x, y, "3", TILE),
+                    ["WEBP", "PDF", "GIF"], tab="Convert", hover="WEBP")
     b.append(s)
     b.append(cursor(232, 146))
-    b.append(f'<text x="560" y="214" font-size="12.5" fill="#475569">Only formats that every selected</text>'
-             f'<text x="560" y="232" font-size="12.5" fill="#475569">file supports are offered. One click</text>'
-             f'<text x="560" y="250" font-size="12.5" fill="#475569">converts all of them ("3/3").</text>')
+    b.append(f'<text x="560" y="262" font-size="12.5" fill="#475569">Only formats that every selected</text>'
+             f'<text x="560" y="280" font-size="12.5" fill="#475569">file supports are offered. One click</text>'
+             f'<text x="560" y="298" font-size="12.5" fill="#475569">converts all of them ("3/3").</text>')
     return svg(W, H, "".join(b), "Converting several selected files at once (illustration)")
 
 
@@ -377,16 +379,16 @@ def hero():
          '<path d="M14 25V18a4 4 0 0 1 4-4h7M39 14h7a4 4 0 0 1 4 4v7M50 39v7a4 4 0 0 1-4 4h-7M25 50h-7a4 4 0 0 1-4-4v-7" fill="none" stroke="#f2f2f4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
          '<path d="M32 20.5 L43 32 H37 V43.5 H27 V32 H21 Z" fill="#4fc29b" stroke="#4fc29b" stroke-width="3" stroke-linejoin="round"/></g>',
          '<text x="186" y="128" font-size="58" font-weight="800" fill="#ffffff">Recaster</text>',
-         '<text x="188" y="166" font-size="22" fill="#d6d6ea">Hold Shift over a file. Pick a format. Done.</text>']
+         '<text x="188" y="166" font-size="22" fill="#d6d6ea">Hold Shift over a file. Convert, share, edit.</text>']
     for i, t in enumerate(("Images", "Video", "Audio", "PDF", "Office", "Offline")):
         x = 72 + i * 118
         b.append(f'<rect x="{x}" y="214" width="108" height="34" rx="17" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.28"/>'
                  f'<text x="{x + 54}" y="236" text-anchor="middle" font-size="15" font-weight="700" fill="#f2f2f4">{t}</text>')
     b.append('<text x="72" y="300" font-size="17" fill="#c9c9d9">Free Windows tray app · runs 100% on your PC · no account, no upload, no telemetry</text>')
-    s, w, h = popup(840, 92, "holiday.mp4", "MP4  ·  48.2 MB", lambda x, y: badge(x, y, "MP4", TILE),
-                    VIDEO_CONV, VIDEO_ACTS[:4], hover="GIF")
+    s, w, h = popup(880, 78, "holiday.mp4", "MP4  ·  48.2 MB", lambda x, y: badge(x, y, "MP4", TILE),
+                    VIDEO_TOP, hover="Discord")
     b.append(s)
-    b.append(cursor(826, 76, 1.2))
+    b.append(cursor(866, 62, 1.2))
     return svg(W, H, "".join(b), "Recaster: hold Shift over a file, pick a format, done")
 
 
