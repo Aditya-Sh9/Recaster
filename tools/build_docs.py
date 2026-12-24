@@ -50,6 +50,10 @@ SETTING_DOCS = {
                           rec="Keep it."),
     "notify": dict(plain="When Windows notifications (toasts) appear after a job.",
                    risk="None.", rec="Smart."),
+    "update_check": dict(plain="Tells you when there is a new version, with a short list of what changed. You decide whether to download it.",
+                         risk="Low. Reads one small file from Recaster's website once a day. The site sees your IP address, like any "
+                              "website; nothing about you or your files is sent.",
+                         rec="On, if you want to hear about fixes."),
     "image_workers": dict(plain="How many picture/PDF/Pandoc jobs run side by side in a batch.",
                           risk="Higher values use more memory and CPU while a batch runs.",
                           rec="Leave the default (up to 4). Lower it to 1-2 on older laptops."),
@@ -106,7 +110,7 @@ def _range_text(key):
 def settings_rows():
     import ui
     assert set(SETTING_DOCS) == set(prefs.DEFAULTS) == set(ui.SETTINGS_TEXT), "settings docs out of sync"
-    order = ["hover_enabled", "thumbnails", "notify", "after_convert", "trim_precise", "compress_crf", "image_workers", "video_workers"]
+    order = ["hover_enabled", "thumbnails", "notify", "after_convert", "update_check", "trim_precise", "compress_crf", "image_workers", "video_workers"]
     for k in order:
         label, tip = ui.SETTINGS_TEXT[k]
         d = SETTING_DOCS[k]

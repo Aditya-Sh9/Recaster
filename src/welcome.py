@@ -264,7 +264,7 @@ class Welcome(QDialog):
         top.addStretch(1)
         tc.addLayout(top)
         lead = QLabel("Convert any file in two clicks: hold <b>Shift</b> over it in File Explorer and pick a "
-                      "format. Everything happens on this PC: no internet, no account, nothing uploaded.",
+                      "format. Everything happens on this PC: 100% offline conversions, no account, nothing uploaded.",
                       objectName="lead")
         lead.setWordWrap(True)
         tc.addWidget(lead)
@@ -272,6 +272,7 @@ class Welcome(QDialog):
         root.addWidget(hero)
 
         root.addWidget(QLabel("HOW TO USE IT", objectName="h2"))
+        self.arts = []
         steps = QHBoxLayout()
         steps.setSpacing(12)
         for n, title, text in (
@@ -285,7 +286,8 @@ class Welcome(QDialog):
             cl = QVBoxLayout(card)
             cl.setContentsMargins(12, 12, 12, 14)
             cl.setSpacing(8)
-            cl.addWidget(Art(n), 0, Qt.AlignHCenter)
+            self.arts.append(Art(n))
+            cl.addWidget(self.arts[-1], 0, Qt.AlignHCenter)
             t = QLabel(f"{n}. {title}", objectName="stepTitle")
             cl.addWidget(t)
             d = QLabel(text, objectName="stepText")
@@ -301,10 +303,16 @@ class Welcome(QDialog):
                               "Recommended, so the Shift popup always works. Uses only your user's Startup list.")
         self.sw_menu = Switch("Add \"Convert to…\" to the right-click menu",
                               "Optional. On Windows 11 it is under \"Show more options\".")
-        root.addWidget(self.sw_auto)
-        root.addWidget(self.sw_menu)
+        self.sw_upd = Switch("Tell me when a new version is out",
+                             "Optional. Looks at Recaster's website once a day. Nothing about you or your files is sent.")
+        switches = QVBoxLayout()
+        switches.setSpacing(2)
+        for w in (self.sw_auto, self.sw_menu, self.sw_upd):
+            switches.addWidget(w)
+        root.addLayout(switches)
         self.sw_auto.toggled.connect(self._auto)
         self.sw_menu.toggled.connect(self._menu)
+        self.sw_upd.toggled.connect(self._updates)
 
         tray = QLabel("Where is it? Recaster runs quietly in the <b>system tray</b>, bottom-right next to "
                       "the clock. If you don't see its icon (a green arrow), click the <b>^</b> arrow there. You can drag "
@@ -331,8 +339,9 @@ class Welcome(QDialog):
         btns.addWidget(self.b_ok)
         root.addLayout(btns)
         self.note = QLabel("", objectName="hint")
+        self.note.hide()
         root.addWidget(self.note)
-        for w in (self.sw_auto, self.sw_menu, self.b_friendly, self.b_tech, self.b_settings, self.b_ok):
+        for w in (self.sw_auto, self.sw_menu, self.sw_upd, self.b_friendly, self.b_tech, self.b_settings, self.b_ok):
             w.setFocusPolicy(Qt.StrongFocus)
         self.finished.connect(lambda _r: self.closed.emit())
         self.setFixedWidth(760)
@@ -343,8 +352,9 @@ class Welcome(QDialog):
         self._loading = True
         self.sw_auto.setChecked(common.autostart_value() is not None)
         self.sw_menu.setChecked(shellmenu.installed())
+        self.sw_upd.setChecked(self.app.prefs.get("update_check"))
         self._loading = False
-        self.note.setText("")
+        self.note.hide()
 
     def _auto(self, on):
         if not self._loading:
@@ -354,14 +364,32 @@ class Welcome(QDialog):
         if not self._loading:
             self.app.set_shellmenu(on)
 
+    def _updates(self, on):
+        if not self._loading:
+            self.app.set_update_check(on)
+
     def _doc(self, which):
         if not common.open_doc(which):
             self.note.setText("The guide files were not found next to the app. They are also in the docs folder "
                               "of the GitHub project.")
+            self.note.show()
+            self.fit()
+
+    def fit(self):
+        """Exactly as tall as the content needs (adjustSize would squash it to 2/3 of the screen); on a
+        small screen the drawings give way first."""
+        room = self.screen().availableGeometry().height() - 40  # title bar
+        for a in self.arts:
+            a.show()
+        if self.layout().totalHeightForWidth(self.width()) > room:
+            for a in self.arts:
+                a.hide()
+        self.layout().activate()
+        self.resize(self.width(), self.layout().totalHeightForWidth(self.width()))
 
     def present(self):
         self.refresh()
-        self.adjustSize()
+        self.fit()
         scr = self.screen().availableGeometry()
         self.move(scr.center().x() - self.width() // 2, max(scr.top() + 20, scr.center().y() - self.height() // 2))
         self.show()

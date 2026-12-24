@@ -1138,6 +1138,10 @@ SETTINGS_TEXT = {
     "notify": ("Notifications",
                "Smart: a Windows notification for batches, right-click jobs, or when the popup was already "
                "closed.\nAlways: after every job. Never: no notifications (the popup still shows the result)."),
+    "update_check": ("Tell me when a new version is out",
+                     "Off by default. When on, Recaster looks at its own website once a day and shows a "
+                     "short list of what's new. It never installs anything by itself and sends nothing about you or "
+                     "your files. Converting stays 100% offline either way."),
     "image_workers": ("Pictures/PDF/documents converted at the same time",
                       "How many image, PDF and Pandoc jobs run in parallel. Higher is faster for big batches but "
                       "uses more CPU and memory. Office files always run one at a time."),
@@ -1190,6 +1194,7 @@ class SettingsDialog(QDialog):
         self.hover = check("hover_enabled")
         self.thumbs = check("thumbnails")
         self.precise = check("trim_precise")
+        self.updates = check("update_check")
         self.notify = QComboBox()
         for v, text in NOTIFY_CHOICES:
             self.notify.addItem(text, v)
@@ -1207,6 +1212,7 @@ class SettingsDialog(QDialog):
         f.addRow(self.thumbs)
         row("notify", self.notify)
         row("after_convert", self.after)
+        f.addRow(self.updates)
         f.addRow(QLabel("Video", objectName="sect"))
         f.addRow(self.precise)
         row("compress_crf", self.crf)
@@ -1256,6 +1262,7 @@ class SettingsDialog(QDialog):
         self.hover.setChecked(g("hover_enabled"))
         self.thumbs.setChecked(g("thumbnails"))
         self.precise.setChecked(g("trim_precise"))
+        self.updates.setChecked(g("update_check"))
         i = self.notify.findData(g("notify"))
         self.notify.setCurrentIndex(max(0, i))
         self.after.setCurrentIndex(max(0, self.after.findData(g("after_convert"))))
@@ -1268,6 +1275,7 @@ class SettingsDialog(QDialog):
         self.prefs.set_settings({"hover_enabled": self.hover.isChecked(), "thumbnails": self.thumbs.isChecked(),
                                  "trim_precise": self.precise.isChecked(), "notify": self.notify.currentData(),
                                  "after_convert": self.after.currentData(),
+                                 "update_check": self.updates.isChecked(),
                                  "image_workers": self.img_w.value(), "video_workers": self.vid_w.value(),
                                  "compress_crf": self.crf.value()})
         self.on_saved()
@@ -1297,7 +1305,7 @@ class SettingsDialog(QDialog):
             self, "Install document formats (Pandoc)?",
             "This downloads and installs Pandoc, a free document converter (GPL-2.0-or-later, by John "
             "MacFarlane), from the official winget catalogue, for your Windows user only (about 35 MB, no admin "
-            "rights).\n\nRecaster itself never goes online: Windows Package Manager does the download in a "
+            "rights).\n\nRecaster doesn't download it itself: Windows Package Manager does, in a "
             "window you can watch. You can uninstall Pandoc later from Settings > Apps.\n\nInstall Pandoc now?",
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
         if r != QMessageBox.Yes:

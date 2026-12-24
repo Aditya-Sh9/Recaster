@@ -1,5 +1,5 @@
 ﻿; Recaster per-user installer (Inno Setup 6). Built by build.bat -> tools\release.py:
-;   ISCC.exe /DAppVersion=1.1.1 /DSourceDir=<repo>\dist\Recaster /O<repo>\dist\release installer\Recaster.iss
+;   ISCC.exe /DAppVersion=1.1.2 /DSourceDir=<repo>\dist\Recaster /O<repo>\dist\release installer\Recaster.iss
 ;
 ; Security / footprint:
 ;   * PrivilegesRequired=lowest: never asks for admin, installs to %LOCALAPPDATA%\Programs\Recaster.
@@ -9,7 +9,7 @@
 ;     outputs), then Restart Manager closes anything still holding files in {app}.
 
 #ifndef AppVersion
-  #define AppVersion "1.1.1"
+  #define AppVersion "1.1.2"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\dist\Recaster"
@@ -62,7 +62,7 @@ SetupLogging=yes
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
-WelcomeLabel2=This will install [name/ver] for your Windows user only (no administrator rights needed).%n%nHold Shift over a file in File Explorer to convert it. Everything runs on this PC: no internet, no account.
+WelcomeLabel2=This will install [name/ver] for your Windows user only (no administrator rights needed).%n%nHold Shift over a file in File Explorer to convert it. Everything runs on this PC: 100% offline conversions, no account.
 FinishedLabel=Recaster is installed. It runs in the system tray (bottom-right, next to the clock; click the ^ arrow if you don't see it).
 
 [Tasks]

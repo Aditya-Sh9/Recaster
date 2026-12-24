@@ -3,10 +3,10 @@
 <p align="center"><img src="docs/assets/hero.svg" alt="Recaster" width="760"></p>
 
 <p align="center">
-<img alt="version" src="https://img.shields.io/badge/version-1.1.1-1c1c20">
+<img alt="version" src="https://img.shields.io/badge/version-1.1.2-1c1c20">
 <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4">
 <img alt="licence" src="https://img.shields.io/badge/licence-MIT-green">
-<img alt="offline" src="https://img.shields.io/badge/network-offline%20only-orange">
+<img alt="100% offline conversions" src="https://img.shields.io/badge/conversions-100%25%20offline-orange">
 </p>
 
 # Recaster
@@ -18,6 +18,7 @@ Existing files are never overwritten. Everything runs on your PC.
 **Website and download page:** https://getrecaster.vercel.app
 
 ## What's new in 1.1
+- **New-version notice** (1.1.2, optional): a short list of changes when an update is out. Off until you turn it on.
 - **Tabbed popup**: Most used, Convert, Share, Edit, Info.
 - **One-click sharing** for WhatsApp, Discord, Twitter, email: sized to fit, metadata removed, copied to the clipboard.
 - **Under a size…** for upload forms, plus **compress, split and pick pages** for PDFs.
@@ -36,7 +37,7 @@ Existing files are never overwritten. Everything runs on your PC.
 | 1-minute 1080p video, 60.6 MB → 17.7 MB for Discord | **3.8 s** (16× real time) |
 | 10-page scanned PDF, 10.9 MB → 0.6 MB | **0.7 s** (95% smaller) |
 | Formats | **44** input types, **231** conversion routes |
-| Unit tests | **259**, plus 30 tests that run real conversions |
+| Unit tests | **303**, plus 30 tests that run real conversions |
 
 Measured on a Ryzen 7 8745HX with an RTX 5060 Laptop GPU, Windows 11, on generated test files. Document formats need
 Microsoft Office or Pandoc. Run it yourself: `python tools\benchmark.py` (add `--idle dist\Recaster\Recaster.exe`
@@ -86,8 +87,9 @@ Windows shows "Windows protected your PC". Click **More info** then **Run anyway
 **Office conversions fail.** They use your installed Word/Excel/PowerPoint; without Office use pandoc-supported formats.
 
 ## Privacy
-Fully offline: no telemetry, no analytics, no update checks (the "Check for updates" menu item only opens the
-GitHub releases page in your browser). Logs contain no file contents, only extensions unless debug is on.
+Conversions are 100% offline: your files never leave your PC. No telemetry, no analytics, no accounts.
+Recaster can tell you when a new version is out, but only if you switch that on. Then it reads one small file from its
+website once a day and sends nothing about you or your files (like any website, the site sees your IP address). Logs contain no file contents, only extensions unless debug is on.
 Settings are in `%LOCALAPPDATA%\Recaster`. The only registry writes are per-user `HKCU` keys for the optional
 right-click menu and autostart. Debug logging: set `RECASTER_DEBUG=1`.
 

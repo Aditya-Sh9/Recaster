@@ -184,7 +184,7 @@ dl.gloss dd { margin: 0; }
   section.chapter { border-top: 1px solid var(--line); padding-top: 8mm; margin-top: 8mm; }
 }
 
-@page { @top-right { content: "Technical guide · v1.1.1"; } }
+@page { @top-right { content: "Technical guide · v1.1.2"; } }
 
 </style>
 </head>
@@ -202,7 +202,7 @@ dl.gloss dd { margin: 0; }
   </div>
   <div class="art" style="top:120mm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="d0-t d0-d" font-family="Segoe UI, Arial, sans-serif">
   <title id="d0-t">Level-0 context data flow diagram of Recaster</title>
-  <desc id="d0-d">Recaster is a single process on the user's PC. It exchanges data with the user, Windows Explorer, the local disk, the Windows registry (current user only), and local helper programs: FFmpeg, Microsoft Office and optionally Pandoc. There is no connection to the internet.</desc>
+  <desc id="d0-d">Recaster is a single process on the user's PC. It exchanges data with the user, Windows Explorer, the local disk, the Windows registry (current user only), and local helper programs: FFmpeg, Microsoft Office and optionally Pandoc. Files never go to the internet; the only network use is an optional check for new versions, off by default.</desc>
   <defs>
     <marker id="d0-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
     <style>
@@ -227,7 +227,7 @@ dl.gloss dd { margin: 0; }
   <text x="480" y="270" text-anchor="middle" class="dfd0contex-ps">Process 0</text>
   <text x="480" y="302" text-anchor="middle" class="dfd0contex-pt">Recaster</text>
   <text x="480" y="326" text-anchor="middle" class="dfd0contex-ps">tray app, one per user</text>
-  <text x="480" y="345" text-anchor="middle" class="dfd0contex-ps">runs fully offline</text>
+  <text x="480" y="345" text-anchor="middle" class="dfd0contex-ps">converts 100% offline</text>
 
   <!-- entities (shadowed rectangles = external entities) -->
   <g>
@@ -298,19 +298,19 @@ dl.gloss dd { margin: 0; }
   <rect x="644" y="410" width="132" height="22" rx="4" class="dfd0contex-lb"/><text x="710" y="426" text-anchor="middle" class="dfd0contex-l">--sandbox args</text>
 
   <!-- no internet -->
-  <rect x="384" y="22" width="192" height="58" rx="29" class="dfd0contex-no"/>
+  <rect x="350" y="22" width="260" height="58" rx="29" class="dfd0contex-no"/>
   <text x="480" y="47" text-anchor="middle" class="dfd0contex-not">Internet</text>
-  <text x="480" y="67" text-anchor="middle" font-size="12" fill="#9f1239">no connection, no telemetry</text>
+  <text x="480" y="67" text-anchor="middle" font-size="12" fill="#9f1239">no uploads (optional update check only)</text>
   <line x1="480" y1="82" x2="480" y2="178" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 4"/>
   <line x1="468" y1="122" x2="492" y2="146" stroke="#e11d48" stroke-width="3"/><line x1="492" y1="122" x2="468" y2="146" stroke="#e11d48" stroke-width="3"/>
 </svg></div>
-  <div class="foot"><span>Version 1.1.1</span><span>Copyright (c) 2026 Recaster contributors</span></div>
+  <div class="foot"><span>Version 1.1.2</span><span>Copyright (c) 2026 Recaster contributors</span></div>
 </div>
 
 <div class="page-wrap">
 <h2>Contents</h2>
-<p class="lead">Every number and every security claim in this guide was checked against the source of version 1.1.1. File and function names refer to the repository root.</p>
-<ol class="toc"><li><span class="n">1</span><span class="t"><a href="#arch">Architecture overview</a><small>context diagram, stack, design rules</small></span><span class="p">3</span></li><li><span class="n">2</span><span class="t"><a href="#modules">Module map</a><small>what lives where</small></span><span class="p">4</span></li><li><span class="n">3</span><span class="t"><a href="#threads">Processes, threads and the Level-1 DFD</a></span><span class="p">5</span></li><li><span class="n">4</span><span class="t"><a href="#threads2">Thread model</a></span><span class="p">6</span></li><li><span class="n">5</span><span class="t"><a href="#hover">Hover pipeline</a><small>Shift poll → UIA lookup → path → popup</small></span><span class="p">7</span></li><li><span class="n">6</span><span class="t"><a href="#hover2">Hover pipeline details</a></span><span class="p">8</span></li><li><span class="n">7</span><span class="t"><a href="#engine">Conversion engine and routing table</a><small>generated from engine.targets_for</small></span><span class="p">9</span></li><li><span class="n">8</span><span class="t"><a href="#pipeline">Conversion pipeline per engine family</a></span><span class="p">12</span></li><li><span class="n">9</span><span class="t"><a href="#jobs">Jobs, batches and cancel</a></span><span class="p">13</span></li><li><span class="n">10</span><span class="t"><a href="#ipc">Right-click menu, IPC and batching</a></span><span class="p">14</span></li><li><span class="n">11</span><span class="t"><a href="#reg">Registry layout and persistence</a><small>files, formats, locations</small></span><span class="p">15</span></li><li><span class="n">12</span><span class="t"><a href="#settings">Settings reference</a><small>generated from prefs + ui.SETTINGS_TEXT</small></span><span class="p">16</span></li><li><span class="n">13</span><span class="t"><a href="#perf">Performance and memory</a><small>measured numbers and the design behind them</small></span><span class="p">18</span></li><li><span class="n">14</span><span class="t"><a href="#threat">Threat model</a><small>assets, attackers, assumptions</small></span><span class="p">19</span></li><li><span class="n">15</span><span class="t"><a href="#controls">Security controls</a><small>each one traced to the code</small></span><span class="p">20</span></li><li><span class="n">16</span><span class="t"><a href="#build">Build, packaging and release</a><small>PyInstaller, Inno Setup, checksums, CI</small></span><span class="p">22</span></li><li><span class="n">17</span><span class="t"><a href="#licensing">Licensing</a></span><span class="p">23</span></li><li><span class="n">18</span><span class="t"><a href="#extend">Extension guide: adding a format</a></span><span class="p">24</span></li><li><span class="n">19</span><span class="t"><a href="#testing">Testing guide</a></span><span class="p">25</span></li><li><span class="n">20</span><span class="t"><a href="#limits">Known limitations</a></span><span class="p">25</span></li></ol>
+<p class="lead">Every number and every security claim in this guide was checked against the source of version 1.1.2. File and function names refer to the repository root.</p>
+<ol class="toc"><li><span class="n">1</span><span class="t"><a href="#arch">Architecture overview</a><small>context diagram, stack, design rules</small></span><span class="p">3</span></li><li><span class="n">2</span><span class="t"><a href="#modules">Module map</a><small>what lives where</small></span><span class="p">4</span></li><li><span class="n">3</span><span class="t"><a href="#threads">Processes, threads and the Level-1 DFD</a></span><span class="p">6</span></li><li><span class="n">4</span><span class="t"><a href="#threads2">Thread model</a></span><span class="p">7</span></li><li><span class="n">5</span><span class="t"><a href="#hover">Hover pipeline</a><small>Shift poll → UIA lookup → path → popup</small></span><span class="p">8</span></li><li><span class="n">6</span><span class="t"><a href="#hover2">Hover pipeline details</a></span><span class="p">9</span></li><li><span class="n">7</span><span class="t"><a href="#engine">Conversion engine and routing table</a><small>generated from engine.targets_for</small></span><span class="p">10</span></li><li><span class="n">8</span><span class="t"><a href="#pipeline">Conversion pipeline per engine family</a></span><span class="p">13</span></li><li><span class="n">9</span><span class="t"><a href="#jobs">Jobs, batches and cancel</a></span><span class="p">14</span></li><li><span class="n">10</span><span class="t"><a href="#ipc">Right-click menu, IPC and batching</a></span><span class="p">15</span></li><li><span class="n">11</span><span class="t"><a href="#reg">Registry layout and persistence</a><small>files, formats, locations</small></span><span class="p">16</span></li><li><span class="n">12</span><span class="t"><a href="#settings">Settings reference</a><small>generated from prefs + ui.SETTINGS_TEXT</small></span><span class="p">17</span></li><li><span class="n">13</span><span class="t"><a href="#perf">Performance and memory</a><small>measured numbers and the design behind them</small></span><span class="p">19</span></li><li><span class="n">14</span><span class="t"><a href="#threat">Threat model</a><small>assets, attackers, assumptions</small></span><span class="p">20</span></li><li><span class="n">15</span><span class="t"><a href="#controls">Security controls</a><small>each one traced to the code</small></span><span class="p">21</span></li><li><span class="n">16</span><span class="t"><a href="#build">Build, packaging and release</a><small>PyInstaller, Inno Setup, checksums, CI</small></span><span class="p">23</span></li><li><span class="n">17</span><span class="t"><a href="#licensing">Licensing</a></span><span class="p">24</span></li><li><span class="n">18</span><span class="t"><a href="#extend">Extension guide: adding a format</a></span><span class="p">25</span></li><li><span class="n">19</span><span class="t"><a href="#testing">Testing guide</a></span><span class="p">26</span></li><li><span class="n">20</span><span class="t"><a href="#limits">Known limitations</a></span><span class="p">26</span></li></ol>
 
 <!-- 1 -->
 <section class="chapter" id="arch" data-toc="Architecture overview" data-sub="context diagram, stack, design rules">
@@ -323,7 +323,7 @@ Pillow, pypdfium2, Microsoft Office (COM) or Pandoc. An optional classic context
 processes that forward jobs to the running instance over a per-user named pipe.</p>
 <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="d0-t d0-d" font-family="Segoe UI, Arial, sans-serif">
   <title id="d0-t">Level-0 context data flow diagram of Recaster</title>
-  <desc id="d0-d">Recaster is a single process on the user's PC. It exchanges data with the user, Windows Explorer, the local disk, the Windows registry (current user only), and local helper programs: FFmpeg, Microsoft Office and optionally Pandoc. There is no connection to the internet.</desc>
+  <desc id="d0-d">Recaster is a single process on the user's PC. It exchanges data with the user, Windows Explorer, the local disk, the Windows registry (current user only), and local helper programs: FFmpeg, Microsoft Office and optionally Pandoc. Files never go to the internet; the only network use is an optional check for new versions, off by default.</desc>
   <defs>
     <marker id="d0-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
     <style>
@@ -348,7 +348,7 @@ processes that forward jobs to the running instance over a per-user named pipe.<
   <text x="480" y="270" text-anchor="middle" class="dfd0contex-ps">Process 0</text>
   <text x="480" y="302" text-anchor="middle" class="dfd0contex-pt">Recaster</text>
   <text x="480" y="326" text-anchor="middle" class="dfd0contex-ps">tray app, one per user</text>
-  <text x="480" y="345" text-anchor="middle" class="dfd0contex-ps">runs fully offline</text>
+  <text x="480" y="345" text-anchor="middle" class="dfd0contex-ps">converts 100% offline</text>
 
   <!-- entities (shadowed rectangles = external entities) -->
   <g>
@@ -419,14 +419,14 @@ processes that forward jobs to the running instance over a per-user named pipe.<
   <rect x="644" y="410" width="132" height="22" rx="4" class="dfd0contex-lb"/><text x="710" y="426" text-anchor="middle" class="dfd0contex-l">--sandbox args</text>
 
   <!-- no internet -->
-  <rect x="384" y="22" width="192" height="58" rx="29" class="dfd0contex-no"/>
+  <rect x="350" y="22" width="260" height="58" rx="29" class="dfd0contex-no"/>
   <text x="480" y="47" text-anchor="middle" class="dfd0contex-not">Internet</text>
-  <text x="480" y="67" text-anchor="middle" font-size="12" fill="#9f1239">no connection, no telemetry</text>
+  <text x="480" y="67" text-anchor="middle" font-size="12" fill="#9f1239">no uploads (optional update check only)</text>
   <line x1="480" y1="82" x2="480" y2="178" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 4"/>
   <line x1="468" y1="122" x2="492" y2="146" stroke="#e11d48" stroke-width="3"/><line x1="492" y1="122" x2="468" y2="146" stroke="#e11d48" stroke-width="3"/>
-</svg><figcaption><b>Figure 1 · Level-0 context DFD.</b> One process, local entities only; no network flow exists.</figcaption></figure>
+</svg><figcaption><b>Figure 1 · Level-0 context DFD.</b> One process, local entities only. Files never cross to the internet; the optional update check is the only network flow.</figcaption></figure>
 <div class="grid3">
-  <div class="card tint"><h3 class="h4">Design rules</h3><ul><li>Offline, no telemetry</li><li>Originals are read-only; outputs are new files</li><li>Everything untrusted is validated twice</li></ul></div>
+  <div class="card tint"><h3 class="h4">Design rules</h3><ul><li>100% offline conversions, no telemetry</li><li>Originals are read-only; outputs are new files</li><li>Everything untrusted is validated twice</li></ul></div>
   <div class="card tint"><h3 class="h4">Hot path stays tiny</h3><ul><li>Poll = two <code>GetAsyncKeyState</code></li><li>Popup widgets pooled, never rebuilt</li><li>Heavy libs imported lazily</li></ul></div>
   <div class="card tint"><h3 class="h4">Least privilege</h3><ul><li>Normal user, HKCU only</li><li>Arg-list subprocesses, never a shell</li><li>Private Office instance, macros off</li></ul></div>
 </div>
@@ -440,7 +440,7 @@ processes that forward jobs to the running instance over a per-user named pipe.<
 <thead><tr><th>Module</th><th>Lines</th><th>Responsibility</th><th>Key objects</th></tr></thead>
 <tbody>
 <tr><td class="k"><code>src\app.py</code></td><td>161</td><td>Entry point, single-instance mutex, CLI (<code>--convert</code>, <code>--trim</code>, <code>--welcome</code>, <code>--quit</code>, <code>--cleanup</code>), strict message validation</td><td><code>main</code>, <code>valid_msg</code>, <code>client</code></td></tr>
-<tr><td class="k"><code>src\tray.py</code></td><td>734</td><td>Qt application: tray menu, 25 ms poll, hover handling, job start/progress/done, trim, IPC dispatch, help/welcome</td><td><code>App</code>, <code>Bridge</code> (signals)</td></tr>
+<tr><td class="k"><code>src\tray.py</code></td><td>805</td><td>Qt application: tray menu, 25 ms poll, hover handling, job start/progress/done, trim, IPC dispatch, help/welcome</td><td><code>App</code>, <code>Bridge</code> (signals)</td></tr>
 <tr><td class="k"><code>src\locate.py</code></td><td>385</td><td>"Which file is under (x, y)": UIA hit test, folder path per Explorer window, selection</td><td><code>Locator</code>, <code>LookupWorker</code></td></tr>
 <tr><td class="k"><code>src\engine.py</code></td><td>1444</td><td>Format tables, allow-list, input validation, output reservation, all conversions, cancellation</td><td><code>targets_for</code>, <code>convert</code>, <code>CancelToken</code></td></tr>
 <tr><td class="k"><code>src\extras.py</code></td><td>671</td><td>Share presets, size targets, image/PDF edits, lossless JPEG metadata removal, file inspection, SHA-256</td><td><code>run</code>, <code>strip_jpeg</code>, <code>inspect</code></td></tr>
@@ -450,18 +450,20 @@ processes that forward jobs to the running instance over a per-user named pipe.<
 <tr><td class="k"><code>src\jobs.py</code></td><td>209</td><td>Batches, bounded pools (light/media/office), progress throttling, cancel</td><td><code>JobManager</code>, <code>Batch</code></td></tr>
 <tr><td class="k"><code>src\hotkeys.py</code></td><td>49</td><td>Shift+1..9 quick picks: <code>RegisterHotKey</code> only while the pick list is showing, released in every other state</td><td><code>PickKeys</code></td></tr>
 <tr><td class="k"><code>src\ipc.py</code></td><td>187</td><td>Per-user named pipe server/client with DACL, size cap and timeouts</td><td><code>Server</code>, <code>send</code></td></tr>
-<tr><td class="k"><code>src\ui.py</code></td><td>1326</td><td>Popup, trim panel, settings dialog (+ the settings text table), icons, thumbnails</td><td><code>Popup</code>, <code>TrimPanel</code>, <code>SettingsDialog</code>, <code>SETTINGS_TEXT</code></td></tr>
-<tr><td class="k"><code>src\welcome.py</code></td><td>371</td><td>First-run / help window (imported only when shown)</td><td><code>Welcome</code>, <code>Switch</code></td></tr>
+<tr><td class="k"><code>src\ui.py</code></td><td>1334</td><td>Popup, trim panel, settings dialog (+ the settings text table), icons, thumbnails</td><td><code>Popup</code>, <code>TrimPanel</code>, <code>SettingsDialog</code>, <code>SETTINGS_TEXT</code></td></tr>
+<tr><td class="k"><code>src\welcome.py</code></td><td>399</td><td>First-run / help window (imported only when shown)</td><td><code>Welcome</code>, <code>Switch</code></td></tr>
+<tr><td class="k"><code>src\updates.py</code></td><td>113</td><td>Optional daily check for a new version (off by default); the "What's new" list. The only file that can use the network</td><td><code>due</code>, <code>parse</code>, <code>fetch</code></td></tr>
+<tr><td class="k"><code>src\news.py</code></td><td>118</td><td>"What's new" and "new version" window (imported only when shown)</td><td><code>News</code></td></tr>
 <tr><td class="k"><code>src\shellmenu.py</code></td><td>153</td><td>HKCU "Convert to…" cascading verbs: install / uninstall / up-to-date check</td><td><code>install</code>, <code>uninstall</code></td></tr>
-<tr><td class="k"><code>src\prefs.py</code></td><td>92</td><td>Settings + smart chip order, sanitised on load, atomic writes</td><td><code>Prefs</code>, <code>DEFAULTS</code>, <code>LIMITS</code></td></tr>
-<tr><td class="k"><code>src\common.py</code></td><td>303</td><td>Paths, logging, safe exe lookup, command lines, autostart, state, docs/links, JSON I/O</td><td><code>find_exe</code>, <code>command_line</code>, <code>repair_autostart</code></td></tr>
+<tr><td class="k"><code>src\prefs.py</code></td><td>93</td><td>Settings + smart chip order, sanitised on load, atomic writes</td><td><code>Prefs</code>, <code>DEFAULTS</code>, <code>LIMITS</code></td></tr>
+<tr><td class="k"><code>src\common.py</code></td><td>304</td><td>Paths, logging, safe exe lookup, command lines, autostart, state, docs/links, JSON I/O</td><td><code>find_exe</code>, <code>command_line</code>, <code>repair_autostart</code></td></tr>
 <tr><td class="k"><code>tools/</code></td><td></td><td>Docs build (tables generated from code), mock-up drawing, release packaging</td><td><code>build_docs.py</code>, <code>release.py</code></td></tr>
 </tbody></table>
-<h3>Import discipline</h3>
+<h3 style="break-before:page">Import discipline</h3>
 <p><code>common.py</code> and <code>app.py</code> import only the standard library, so a right-click client process starts quickly.
 <code>engine.py</code> imports Pillow, pillow-heif, pypdfium2 and win32com lazily inside the functions that need them.
-<code>welcome.py</code> is imported on first display. No module imports a networking library (verified by grep for
-<code>socket</code>, <code>urllib</code>, <code>http</code>, <code>requests</code>, <code>ssl</code>, <code>QtNetwork</code>); the only outward
+<code>welcome.py</code> and <code>news.py</code> are imported on first display. No module imports a networking library, and only
+<code>updates.py</code> can make a request (through Windows' WinHTTP); a unit test fails if that changes. The other outward
 actions are <code>webbrowser.open</code> for fixed <code>https://</code> project links and <code>os.startfile</code> for the bundled guides.</p>
 </section>
 
@@ -1019,7 +1021,7 @@ HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F3B2A41-…}_is1   (S
 <h2><span class="num">12</span>Settings reference</h2>
 <p>Generated from <code>prefs.DEFAULTS</code>, <code>prefs.LIMITS</code> and the label/tooltip table <code>ui.SETTINGS_TEXT</code> that the Settings dialog itself uses. A unit test fails if a setting is added without documentation.</p>
 <table><thead><tr><th>Key / label</th><th>Default</th><th>Range</th><th>Effect</th><th>Risk</th><th>Recommendation</th></tr></thead><tbody><tr><td><code>hover_enabled</code><br><span class='small muted'>Show the popup when I hold Shift over a file</span></td><td>On</td><td>On / Off</td><td>Turn this off to pause Recaster without quitting it (same as tray &gt; Pause the Shift popup). The right-click menu keeps working.</td><td>None.</td><td>On. Use tray &gt; Pause the Shift popup when you want a break.</td></tr><tr><td><code>thumbnails</code><br><span class='small muted'>Show a small preview for pictures in the popup</span></td><td>On</td><td>On / Off</td><td>JPG, PNG, WEBP and BMP files under 40 MB get a tiny preview, made on this PC. Videos and GIFs never get one and are never opened for a preview.</td><td>To make the preview, the picture file is read as soon as you hover it (only JPG, PNG, WEBP, BMP under 40 MB). Videos and GIFs are never read for a preview.</td><td>On. Turn it off on very slow PCs, or if you often hover untrusted downloads.</td></tr><tr><td><code>notify</code><br><span class='small muted'>Notifications</span></td><td>Smart</td><td>Smart / Always / Never</td><td>Smart: a Windows notification for batches, right-click jobs, or when the popup was already closed.
-Always: after every job. Never: no notifications (the popup still shows the result).</td><td>None.</td><td>Smart.</td></tr><tr><td><code>after_convert</code><br><span class='small muted'>After a successful conversion, the original file</span></td><td>keep</td><td>On / Off</td><td>Keep it (default), or move it to the Recycle Bin so you can still restore it. Only applies to format conversions (for example HEIC to JPG), never to Trim, Compress, Resize or audio extraction, and never if the new file is missing or empty.</td><td>Low. The original goes to the Recycle Bin, not deleted for good, and only after the new file exists. If the new file left something out, such as subtitles, the original stays. Never applies to Trim, Compress, Resize or audio extraction.</td><td>Keep it.</td></tr><tr><td><code>trim_precise</code><br><span class='small muted'>Trim: frame-accurate cut by default (slower)</span></td><td>Off</td><td>On / Off</td><td>Off: Trim copies the streams, which is instant, but a video cut can start up to a few seconds early (at the previous keyframe).
+Always: after every job. Never: no notifications (the popup still shows the result).</td><td>None.</td><td>Smart.</td></tr><tr><td><code>after_convert</code><br><span class='small muted'>After a successful conversion, the original file</span></td><td>keep</td><td>On / Off</td><td>Keep it (default), or move it to the Recycle Bin so you can still restore it. Only applies to format conversions (for example HEIC to JPG), never to Trim, Compress, Resize or audio extraction, and never if the new file is missing or empty.</td><td>Low. The original goes to the Recycle Bin, not deleted for good, and only after the new file exists. If the new file left something out, such as subtitles, the original stays. Never applies to Trim, Compress, Resize or audio extraction.</td><td>Keep it.</td></tr><tr><td><code>update_check</code><br><span class='small muted'>Tell me when a new version is out</span></td><td>Off</td><td>On / Off</td><td>Off by default. When on, Recaster looks at its own website once a day and shows a short list of what&#x27;s new. It never installs anything by itself and sends nothing about you or your files. Converting stays 100% offline either way.</td><td>Low. Reads one small file from Recaster&#x27;s website once a day. The site sees your IP address, like any website; nothing about you or your files is sent.</td><td>On, if you want to hear about fixes.</td></tr><tr><td><code>trim_precise</code><br><span class='small muted'>Trim: frame-accurate cut by default (slower)</span></td><td>Off</td><td>On / Off</td><td>Off: Trim copies the streams, which is instant, but a video cut can start up to a few seconds early (at the previous keyframe).
 On: re-encodes for an exact cut. You can still switch this per trim in the Trim panel.</td><td>None. Precise is slower and re-encodes the video (tiny quality loss).</td><td>Off. Tick Precise in the panel when an exact cut matters.</td></tr><tr><td><code>compress_crf</code><br><span class='small muted'>Compress: quality (CRF, lower = better)</span></td><td>28</td><td>18 to 35</td><td>Used by the Compress action. 18 = near-original quality, big file. 28 (default) = good for sharing. 35 = smallest, visibly softer.</td><td>Very high values (33-35) look visibly soft.</td><td>28 for sharing; 23 if quality matters more than size.</td></tr><tr><td><code>image_workers</code><br><span class='small muted'>Pictures/PDF/documents converted at the same time</span></td><td>up to 4 (number of CPU cores, max 4)</td><td>1 to number of cores (max 8)</td><td>How many image, PDF and Pandoc jobs run in parallel. Higher is faster for big batches but uses more CPU and memory. Office files always run one at a time.</td><td>Higher values use more memory and CPU while a batch runs.</td><td>Leave the default (up to 4). Lower it to 1-2 on older laptops.</td></tr><tr><td><code>video_workers</code><br><span class='small muted'>Videos/audio converted at the same time</span></td><td>1</td><td>1 to 2</td><td>1 is best for most PCs. 2 can be faster on strong CPUs; NVIDIA GPUs limit how many encodes can run at once.</td><td>2 can overload weaker PCs; NVIDIA cards allow only a few encodes at once.</td><td>1.</td></tr></tbody></table>
 <h3>Other options</h3>
 <table><thead><tr><th>Option</th><th>Where</th><th>Default</th><th>What it does</th><th>Risk</th><th>Recommended</th></tr></thead><tbody><tr><td class='k'>Start with Windows</td><td>Tray menu, Welcome window, Setup</td><td>On (Setup), asked on first run (portable)</td><td>Starts Recaster when you sign in, so the Shift popup always works. Stored as one value under HKCU\...\CurrentVersion\Run.</td><td>None. Turning it off just means you start the app yourself.</td><td>On</td></tr><tr><td class='k'>Right-click menu (Convert to…)</td><td>Tray menu, Welcome window</td><td>Off</td><td>Adds a classic &quot;Convert to…&quot; submenu to files&#x27; right-click menu (Windows 11: Show more options). Written under HKCU\Software\Classes\SystemFileAssociations only.</td><td>None. Removable at any time.</td><td>Optional</td></tr><tr><td class='k'>Pause the Shift popup</td><td>Tray menu</td><td>Not paused</td><td>The same switch as &quot;Show the popup when I hold Shift&quot;.</td><td>None.</td><td>-</td></tr><tr><td class='k'>Install document formats (Pandoc)</td><td>Settings</td><td>Not installed</td><td>Asks first, then installs Pandoc with Windows Package Manager (winget) for your user. Adds Markdown, HTML, EPUB, ODT, RTF conversions and PDF → DOCX.</td><td>Downloads ~35 MB from the official winget catalogue (by winget, not by Recaster).</td><td>Only if you need them</td></tr><tr><td class='k'>RECASTER_DEBUG=1</td><td>Environment variable (advanced)</td><td>Not set</td><td>Logs every step, including full file paths, to hc.log.</td><td>The log then contains your file names.</td><td>Only while troubleshooting</td></tr></tbody></table>
@@ -1070,7 +1072,7 @@ On: re-encodes for an exact cut. You can still switch this per trim in the Trim 
 <div class="callout warn"><p><b>Out of scope.</b> Malware already running as the same user (it can do anything Recaster can); administrators; physical access. Per-user installs live in a user-writable folder, so same-user code could replace the binaries; this is inherent to non-admin installs.</p></div>
 <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 760" width="1100" height="760" role="img" aria-labelledby="tb-t tb-d" font-family="Segoe UI, Arial, sans-serif">
   <title id="tb-t">Trust boundaries and security controls</title>
-  <desc id="tb-d">Recaster runs as the signed-in user with no extra privileges. Data that crosses into the process (file contents, file names from Explorer, IPC messages, JSON settings, registry values) is treated as untrusted, and each crossing has controls. Nothing crosses to the network.</desc>
+  <desc id="tb-d">Recaster runs as the signed-in user with no extra privileges. Data that crosses into the process (file contents, file names from Explorer, IPC messages, JSON settings, registry values) is treated as untrusted, and each crossing has controls. No file data crosses to the network; the only request is an optional check for new versions, off by default.</desc>
   <defs>
     <marker id="tb-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
     <style>
@@ -1182,7 +1184,7 @@ On: re-encodes for an exact cut. You can still switch this per trim in the Trim 
   <!-- network -->
   <rect x="300" y="676" width="500" height="70" rx="35" class="trustbound-net"/>
   <text x="550" y="704" text-anchor="middle" class="trustbound-nett">Network / other users / other PCs</text>
-  <text x="550" y="726" text-anchor="middle" class="trustbound-nets">no sockets, no telemetry, no updates check; remote pipe clients rejected</text>
+  <text x="550" y="726" text-anchor="middle" class="trustbound-nets">no uploads, no telemetry; optional update check only; remote pipes rejected</text>
   <line x1="550" y1="654" x2="550" y2="676" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 3"/>
   <line x1="538" y1="658" x2="562" y2="672" class="trustbound-x"/><line x1="562" y1="658" x2="538" y2="672" class="trustbound-x"/>
 </svg><figcaption><b>Figure 6 · Trust boundaries and controls.</b></figcaption></figure>
@@ -1207,7 +1209,8 @@ On: re-encodes for an exact cut. You can still switch this per trim in the Trim 
 <tr><td class="k">IPC</td><td>pipe name <code>Recaster-</code> + SHA-256(user SID)[:16]; DACL: user + SYSTEM; <code>PIPE_REJECT_REMOTE_CLIENTS</code>; <code>FILE_FLAG_FIRST_PIPE_INSTANCE</code>; inbound only; 8 KB cap; 2 s read timeout; client uses <code>SECURITY_IDENTIFICATION</code>; JSON object with exact key sets; re-validated on the main thread.</td></tr>
 <tr><td class="k">Registry</td><td>HKCU only; fully quoted commands; menu items only from the allow-list; uninstall removes verbs and Run value that point at that copy.</td></tr>
 <tr><td class="k">Persistence</td><td>JSON type/range checked on load, bounded, atomic writes.</td></tr>
-<tr><td class="k">Privacy</td><td>no network code; logs errors only without paths; <code>open_url</code> accepts only <code>https://</code>.</td></tr>
+<tr><td class="k">Privacy</td><td>conversions never use the network; logs errors only without paths; <code>open_url</code> accepts only <code>https://</code>.</td></tr>
+<tr><td class="k">Update check</td><td>off by default (<code>update_check</code>). When on: one HTTPS GET a day to <code>getrecaster.vercel.app/whats-new.json</code> through WinHTTP, certificates checked by Windows, no cookies or credentials. It sends no version, identifier or file information; like any website, the site sees the IP address. The answer is size-capped, reduced to version numbers and plain text, and never opened or run. The Download button always opens the fixed GitHub page.</td></tr>
 <tr><td class="k">Keyboard</td><td>only <code>VK_SHIFT</code> and <code>VK_ESCAPE</code> are read; no hooks, no key logging.</td></tr>
 </tbody></table>
 <h3>Residual risks</h3>
@@ -1222,7 +1225,7 @@ On: re-encodes for an exact cut. You can still switch this per trim in the Trim 
 <section class="chapter" id="build" data-toc="Build, packaging and release" data-sub="PyInstaller, Inno Setup, checksums, CI">
 <h2><span class="num">16</span>Build, packaging and release</h2>
 <pre><code>python -m pip install -r requirements-dev.txt     # pinned versions
-python -m pytest -q                               # 259 unit tests + 30 with real converters
+python -m pytest -q                               # 303 unit tests + 30 with real converters
 python tools\build_docs.py                        # optional: regenerate the guides (needs Edge or Chrome)
 tools\build.bat C:\path\to\ffmpeg\bin             # or: set HC_FFMPEG_DIR=... &amp; tools\build.bat</code></pre>
 <ol class="steps">
@@ -1282,7 +1285,7 @@ T["avif"] = ["png", "jpg", "webp", "pdf", "gif"]</code></pre>
 <section class="chapter" id="testing" data-toc="Testing guide">
 <h2><span class="num">19</span>Testing guide</h2>
 <h3>Unit tests</h3>
-<p><b>259 unit tests</b> check the app's rules inside Python, without starting another program. Another <b>30 tests run real converters</b> (ffmpeg, Word, Excel, Pandoc) on generated files, which makes 289 in total. One command runs them all:</p>
+<p><b>303 unit tests</b> check the app's rules inside Python, without starting another program. Another <b>30 tests run real converters</b> (ffmpeg, Word, Excel, Pandoc) on generated files, which makes 333 in total. One command runs them all:</p>
 <pre><code>python -m pytest -q</code></pre>
 <table><thead><tr><th>File</th><th>Covers</th></tr></thead><tbody>
 <tr><td><code>test_routes.py</code></td><td>routing table, allow-list, labels, categories, pools, output names</td></tr>
@@ -1299,6 +1302,7 @@ T["avif"] = ["png", "jpg", "webp", "pdf", "gif"]</code></pre>
 <tr><td><code>test_video_plan.py</code></td><td>the bitrate plan always fits the size limit</td></tr>
 <tr><td><code>test_properties.py</code></td><td>rules that must hold for any input (Hypothesis): times, sizes, page lists, CSV values, photo metadata</td></tr>
 <tr><td><code>test_offline_evasion.py</code></td><td>disguised web links in Office, OpenDocument and RTF files</td></tr>
+<tr><td><code>test_updates.py</code></td><td>update check: no request while it is off, once a day when on, says nothing about the user, wrong answers ignored; no other file can use the network</td></tr>
 <tr><td><code>test_original_kept.py</code></td><td>the original is kept when the new file lost something</td></tr>
 </tbody></table>
 <h3>Manual checklist (generated files only)</h3>

@@ -7,10 +7,11 @@
    FFmpeg build's licence/readme. Nothing is downloaded; without a folder the build simply has no bundled FFmpeg.
 3. Privacy check: scans every built file (including the compressed Python archive inside the exe) for the build
    machine's user name and profile path and fails if found.
-4. Builds dist/release/Recaster-portable.zip and Recaster-Setup.exe (Inno Setup), then SHA256SUMS.txt.
+4. Builds dist/release/Recaster-portable.zip and Recaster-Setup.exe (Inno Setup), whats-new.json, then SHA256SUMS.txt.
 """
 import glob
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -21,6 +22,7 @@ import zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 import common  # noqa: E402
+import updates  # noqa: E402
 
 APPDIR = os.path.join(ROOT, "dist", "Recaster")
 REL = os.path.join(ROOT, "dist", "release")
@@ -187,6 +189,9 @@ def main():
     inst = make_installer()
     if inst:
         files.insert(0, inst)
+    # What installed copies read when their "tell me about new versions" switch is on: put it on the website after every release.
+    with open(os.path.join(REL, "whats-new.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(updates.WHATS_NEW, f, ensure_ascii=False, indent=1)
     sums(files)
     for f in files:
         print(f"{os.path.relpath(f, ROOT)}  {os.path.getsize(f) / 2 ** 20:.1f} MB")

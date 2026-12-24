@@ -18,6 +18,7 @@ DEFAULTS = {
     "compress_crf": 28,
     "trim_precise": False,
     "after_convert": "keep",    # keep | recycle (original to the Recycle Bin after a successful conversion)
+    "update_check": False,      # the only thing that ever uses the network (updates.py); the user turns it on
 }
 LIMITS = {"image_workers": (1, max(1, min(8, os.cpu_count() or 2))), "video_workers": (1, 2), "compress_crf": (18, 35)}
 

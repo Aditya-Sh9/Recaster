@@ -5,13 +5,14 @@ Kept import-light (stdlib only) so the `--convert` client path starts fast.
 import os, sys, json, ctypes, logging, tempfile, threading
 
 APP = "Recaster"
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 COPYRIGHT = "Copyright (c) 2026 Recaster contributors"
 LICENSE_NAME = "MIT"
-# The project's GitHub page. "Check for updates" only OPENS this in the browser; the app itself never
-# connects to the network. Change it in one place here (and in installer\Recaster.iss) when you fork.
+# The project's GitHub page. "Check for updates" only OPENS this in the browser; the app itself connects only
+# for the optional daily check in updates.py. Change it in one place here (and in installer\Recaster.iss) when you fork.
 REPO_URL = "https://github.com/Aditya-Sh9/Recaster"
 RELEASES_URL = REPO_URL + "/releases"
+SITE_URL = "https://getrecaster.vercel.app"
 DEBUG = os.environ.get("RECASTER_DEBUG") == "1"
 FROZEN = bool(getattr(sys, "frozen", False))
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser(r"~\AppData\Local"), APP)
@@ -270,7 +271,7 @@ def open_doc(which):
 
 
 def open_url(url):
-    """Hand a fixed https URL to the default browser. The app itself makes no network connection."""
+    """Hand a fixed https URL to the default browser. This makes no connection itself."""
     if not url.startswith("https://"):
         return False
     import webbrowser

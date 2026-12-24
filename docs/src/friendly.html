@@ -20,7 +20,7 @@
     <div class="logo">{{SVG:assets/recaster-icon.svg}}</div>
     <h1>Recaster</h1>
     <div class="sub">Hold <b>Shift</b> over a file. Pick a format. Done.</div>
-    <div class="pills"><span>Pictures</span><span>Videos</span><span>Music</span><span>PDF</span><span>Word · Excel · PowerPoint</span><span>100% offline</span></div>
+    <div class="pills"><span>Pictures</span><span>Videos</span><span>Music</span><span>PDF</span><span>Office</span><span>100% offline conversions</span></div>
   </div>
   <div class="art">{{SVG:assets/mock-hover.svg}}</div>
   <div class="foot"><span>Version {{VERSION}} · Windows 10 and 11</span><span>{{COPYRIGHT}}</span></div>
@@ -79,7 +79,7 @@
 <section class="chapter cont" id="not" data-toc="What it does not do">
 <h2><span class="num">2</span>What it does <u>not</u> do</h2>
 <div class="grid2">
-  <div class="callout bad"><p><b>No internet, no uploads.</b> Your files never leave your PC. There is no account, no sign-in, no ads, no tracking.</p></div>
+  <div class="callout bad"><p><b>No uploads, ever.</b> Converting is 100% offline. There is no account, no sign-in, no ads, no tracking.</p></div>
   <div class="callout bad"><p><b>It never changes your original.</b> It always makes a <i>new</i> file and never overwrites one.</p></div>
   <div class="callout bad"><p><b>It is not an editor.</b> Recaster converts, trims, shrinks and resizes. It can't crop, add filters or subtitles, or edit pages.</p></div>
   <div class="callout bad"><p><b>It works in File Explorer and on the Desktop only.</b> Not inside other apps, websites, or Open/Save windows.</p></div>
@@ -92,7 +92,7 @@
 <section class="chapter cont" id="safe" data-toc="Is it safe and private?">
 <h2><span class="num">3</span>Is it safe and private?</h2>
 <div class="grid2">
-  <div class="card tint"><h3 class="h4">🔒 Everything stays on your PC</h3><p>Recaster has no internet code at all. The only links it opens are ones you click (like "Check for updates"), and those open in your browser.</p></div>
+  <div class="card tint"><h3 class="h4">🔒 Everything stays on your PC</h3><p>Converting is 100% offline. The one thing Recaster can go online for is to look for a new version, and only if you switch that on.</p></div>
   <div class="card tint"><h3 class="h4">👤 No account, no tracking</h3><p>No sign-in, no ads, no statistics. Its log file records only errors, and normally not even file names.</p></div>
   <div class="card tint"><h3 class="h4">🛡 Careful with your files</h3><p>It reads the original, writes a new file next to it, and never changes or deletes your original. If something fails, the half-made file is removed.</p></div>
   <div class="card tint"><h3 class="h4">⌨ It only watches Shift and Esc</h3><p>To notice the Shift key it checks just those two keys. It never records what you type.</p></div>
@@ -220,7 +220,7 @@ The popup says "3 files selected" and only offers formats that all of them suppo
 <h2><span class="num">9</span>Settings, one by one</h2>
 <p class="lead">Open them from the tray icon → <b>Settings…</b>. Hover any option there to see the same explanation. You can't break anything here.</p>
 {{SETTINGS_CARDS}}
-<h3>Other switches</h3>
+<h3 style="break-before:page">Other switches</h3>
 <table>
   <thead><tr><th>Switch</th><th>Where</th><th>What it does</th><th>Recommended</th></tr></thead>
   <tbody>
@@ -228,6 +228,7 @@ The popup says "3 files selected" and only offers formats that all of them suppo
     <tr><td class="k">Right-click menu</td><td>Tray, Welcome</td><td>Adds "Convert to…" when you right-click a file.</td><td>Optional</td></tr>
     <tr><td class="k">Document formats (Pandoc)</td><td>Settings</td><td>Asks first, then installs the free Pandoc tool with Windows' own installer (winget) for Markdown, HTML, EPUB and more.</td><td>Only if you need them</td></tr>
     <tr><td class="k">Light or dark popup</td><td>Automatic</td><td>The popup follows your Windows theme every time it appears. The Settings and Welcome windows are dark for now.</td><td>-</td></tr>
+    <tr><td class="k">Check for updates</td><td>Tray → Guides &amp; about</td><td>Opens the download page in your browser, whenever you like.</td><td>-</td></tr>
     <tr><td class="k">Help / Welcome</td><td>Tray</td><td>Shows the Welcome window again, with links to this guide.</td><td>-</td></tr>
   </tbody>
 </table>

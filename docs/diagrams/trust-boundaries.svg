@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 760" width="1100" height="760" role="img" aria-labelledby="tb-t tb-d" font-family="Segoe UI, Arial, sans-serif">
   <title id="tb-t">Trust boundaries and security controls</title>
-  <desc id="tb-d">Recaster runs as the signed-in user with no extra privileges. Data that crosses into the process (file contents, file names from Explorer, IPC messages, JSON settings, registry values) is treated as untrusted, and each crossing has controls. Nothing crosses to the network.</desc>
+  <desc id="tb-d">Recaster runs as the signed-in user with no extra privileges. Data that crosses into the process (file contents, file names from Explorer, IPC messages, JSON settings, registry values) is treated as untrusted, and each crossing has controls. No file data crosses to the network; the only request is an optional check for new versions, off by default.</desc>
   <defs>
     <marker id="tb-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
     <style>
@@ -112,7 +112,7 @@
   <!-- network -->
   <rect x="300" y="676" width="500" height="70" rx="35" class="net"/>
   <text x="550" y="704" text-anchor="middle" class="nett">Network / other users / other PCs</text>
-  <text x="550" y="726" text-anchor="middle" class="nets">no sockets, no telemetry, no updates check; remote pipe clients rejected</text>
+  <text x="550" y="726" text-anchor="middle" class="nets">no uploads, no telemetry; optional update check only; remote pipes rejected</text>
   <line x1="550" y1="654" x2="550" y2="676" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 3"/>
   <line x1="538" y1="658" x2="562" y2="672" class="x"/><line x1="562" y1="658" x2="538" y2="672" class="x"/>
 </svg>

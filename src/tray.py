@@ -26,6 +26,7 @@ class Bridge(QObject):
     duration = Signal(str, float)
     info = Signal(str, object)
     sha = Signal(str, str)
+    update = Signal(object)
 
 
 class App:
@@ -51,6 +52,7 @@ class App:
         self.br.duration.connect(self.on_duration)
         self.br.info.connect(self.on_info)
         self.br.sha.connect(self.on_sha)
+        self.br.update.connect(self.on_update)
 
         self.popup = ui.Popup()
         self.popup.pick.connect(self.on_pick)
@@ -68,6 +70,9 @@ class App:
         self.ask = None
         self.settings_dlg = None
         self.welcome = None  # created lazily (welcome.py is only imported when shown)
+        self.news = None     # "What's new" window (news.py is only imported when shown)
+        self.newer = []      # newer versions found by the optional update check
+        self.checking = False
         self.thumbs = ui.Thumbs()
         self.thumbs.ready.connect(self.popup.set_thumb)
 
@@ -98,6 +103,12 @@ class App:
             self.on_ipc(m)
         if welcome or not common.read_state().get("welcomed"):
             QTimer.singleShot(400, lambda: self.show_welcome(first=True))
+        elif not initial:
+            QTimer.singleShot(400, self.show_whats_new)
+        self.update_t = QTimer(interval=3600 * 1000)  # hourly look at the clock; updates.due() allows one check a day
+        self.update_t.timeout.connect(self.check_updates)
+        self.update_t.start()
+        QTimer.singleShot(15000, self.check_updates)
 
     def workers(self):
         g = self.prefs.get
@@ -119,10 +130,12 @@ class App:
         import shellmenu
         self.icon = self.ui.app_icon()
         self.tray = QSystemTrayIcon(self.icon)
-        self.tray.messageClicked.connect(lambda: self.reveal(self.last_reveal))
+        self.tray.messageClicked.connect(lambda: self.toast_action())
         m = QMenu()
         m.setStyleSheet(self.ui.CSS)
         self.a_status = QAction("Idle", m, enabled=False)
+        self.a_update = QAction("", m, visible=False)
+        self.a_update.triggered.connect(self.show_update)
         self.a_menu = QAction("Right-click menu (Convert to…)", m, checkable=True, checked=shellmenu.installed())
         self.a_menu.toggled.connect(self.set_shellmenu)
         self.a_pause = QAction("Pause the Shift popup", m, checkable=True,
@@ -149,7 +162,7 @@ class App:
         a_rs.triggered.connect(self.restart)
         a_q = QAction("Quit", m)
         a_q.triggered.connect(self.quit)
-        for a in (self.a_status, None, self.a_pause, self.a_menu, self.a_auto, a_set, None, a_welcome, hm, a_log,
+        for a in (self.a_status, self.a_update, None, self.a_pause, self.a_menu, self.a_auto, a_set, None, a_welcome, hm, a_log,
                   None, a_rs, a_q):
             if a is None:
                 m.addSeparator()
@@ -163,6 +176,11 @@ class App:
         self.tray.setContextMenu(m)
         self.update_status()
         self.tray.show()
+
+    def toast(self, title, text, ms, action=None):
+        """A Windows notification; clicking it runs `action` (default: show the last converted file)."""
+        self.toast_action = action or (lambda: self.reveal(self.last_reveal))
+        self.tray.showMessage(title, text, self.icon, ms)
 
     def sync_menu(self):
         """Reflect changes made elsewhere (Welcome window, Settings, installer) before the menu opens."""
@@ -191,7 +209,7 @@ class App:
             shellmenu.install() if on else shellmenu.uninstall()
         except Exception:
             log.error("right-click menu update failed", exc_info=True)
-            self.tray.showMessage("Recaster", "Could not update the right-click menu", self.icon, 4000)
+            self.toast("Recaster", "Could not update the right-click menu", 4000)
 
     @staticmethod
     def autostart_on():
@@ -202,7 +220,59 @@ class App:
             common.set_autostart(on)
         except OSError:
             log.error("autostart update failed", exc_info=True)
-            self.tray.showMessage("Recaster", "Could not change 'Start with Windows'", self.icon, 4000)
+            self.toast("Recaster", "Could not change 'Start with Windows'", 4000)
+
+    # ---------------- new versions (optional, off by default) ----------------
+    def set_update_check(self, on):
+        self.prefs.set_settings({"update_check": bool(on)})
+        self.check_updates()
+
+    def check_updates(self):
+        """Hourly, and when the switch changes. Nothing is requested unless the user turned it on."""
+        import updates
+        on, saved = self.prefs.get("update_check"), common.read_state().get("update")
+        self.set_newer(updates.remembered(saved) if on else [])
+        if not self.checking and updates.due(on, saved, time.time()):
+            self.checking = True
+            threading.Thread(target=lambda: self.br.update.emit(updates.fetch()), daemon=True, name="updates").start()
+
+    def on_update(self, found):
+        self.checking = False
+        if found is None or not self.prefs.get("update_check"):  # failed, or switched off meanwhile
+            return
+        common.write_state(update={"at": time.time(), "news": dict(found)})
+        self.set_newer(found)
+        if found and common.read_state().get("update_told") != found[0][0]:  # one notification per version
+            common.write_state(update_told=found[0][0])
+            if self.prefs.get("notify") != "never":
+                self.toast(f"Recaster {found[0][0]} is out", "Click to see what's new.", 9000, self.show_update)
+
+    def set_newer(self, found):
+        self.newer = found
+        if found:
+            self.a_update.setText(f"Recaster {found[0][0]} is out: see what's new…")
+        self.a_update.setVisible(bool(found))
+
+    def show_update(self):
+        if self.newer:
+            self.open_news(self.newer, True)
+
+    def show_whats_new(self):
+        """Once after an update. The list ships with the app, so this needs no internet."""
+        import updates
+        s = common.read_state()
+        if updates.is_newer(common.VERSION, s.get("news") or s.get("welcomed")) and common.VERSION in updates.WHATS_NEW:
+            self.open_news([(common.VERSION, updates.WHATS_NEW[common.VERSION])], False)
+        if s.get("news") != common.VERSION:
+            common.write_state(news=common.VERSION)
+
+    def open_news(self, versions, available):
+        import news
+        if self.news is not None:
+            self.news.close()
+        self.news = w = news.News(self, versions, available)
+        w.destroyed.connect(lambda: setattr(self, "news", None) if self.news is w else None)
+        w.present()
 
     # ---------------- help ----------------
     def show_welcome(self, first=False):
@@ -216,17 +286,17 @@ class App:
 
     def welcome_closed(self):
         first = not common.read_state().get("welcomed")
-        common.write_state(welcomed=common.VERSION)
+        common.write_state(welcomed=common.VERSION, news=common.VERSION)
         self.sync_menu()
         if first:
-            self.tray.showMessage("Recaster is running",
-                                  "Hold Shift over a file to convert it. Recaster lives in the tray: click the ^ "
-                                  "arrow next to the clock (bottom-right) and look for the icon with the green arrow.",
-                                  self.icon, 9000)
+            self.toast("Recaster is running",
+                       "Hold Shift over a file to convert it. Recaster lives in the tray: click the ^ "
+                       "arrow next to the clock (bottom-right) and look for the icon with the green arrow.",
+                       9000)
 
     def open_doc(self, which):
         if not common.open_doc(which):
-            self.tray.showMessage("Recaster", "The guide was not found next to the app.", self.icon, 4000)
+            self.toast("Recaster", "The guide was not found next to the app.", 4000)
 
     def show_about(self):
         from PySide6.QtWidgets import QMessageBox
@@ -238,7 +308,8 @@ class App:
         box.setTextFormat(Qt.RichText)
         box.setText(f"<b>Recaster {common.VERSION}</b><br>Hold Shift over a file in Explorer to convert it."
                     f"<br><br>{common.COPYRIGHT}<br>Licensed under the {common.LICENSE_NAME} licence."
-                    "<br><br>Works offline. No telemetry, no accounts, no network connections.")
+                    "<br><br>100% offline conversions. No telemetry, no accounts. Recaster only goes online to look "
+                    "for a new version, and only if you turn that on.")
         box.setInformativeText("Bundled components keep their own licences (Qt/PySide6 LGPL-3.0, FFmpeg GPL-3.0, "
                                "Pillow, pypdfium2, pywin32 and others): see THIRD_PARTY_NOTICES.md.")
         b_lic = box.addButton("Open licences", QMessageBox.ActionRole)
@@ -599,7 +670,7 @@ class App:
         mode = self.prefs.get("notify")
         if mode == "always" or mode == "smart" and (not shown or b.n > 1 or b.origin != "hover"):
             if not (b.cancelled and not b.ok and not b.failed):  # the user cancelled: no need to tell them
-                self.tray.showMessage("Recaster", f"{title}\n{sub}"[:200], self.icon, 5000)
+                self.toast("Recaster", f"{title}\n{sub}"[:200], 5000)
         log.debug("done batch %d ok=%d failed=%d cancelled=%d", b.id, b.ok, b.failed, b.cancelled)
 
     # ---------------- clipboard, size/pages panel, file info ----------------
@@ -666,7 +737,7 @@ class App:
         self.popup.btn_sha.setText("Copied ✓" if digest else "Could not read the file")
         QTimer.singleShot(1600, lambda: self.popup.btn_sha.setText("Copy SHA-256"))
         if digest and not (self.popup.isVisible() and self.popup.path == path):
-            self.tray.showMessage("Recaster", "SHA-256 copied to the clipboard", self.icon, 3000)
+            self.toast("Recaster", "SHA-256 copied to the clipboard", 3000)
 
     # ---------------- trim ----------------
     def open_trim(self, files):

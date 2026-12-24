@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.1.2
+A security and bug-fix release. Everyone on 1.1.1 or older should update.
+
+**New**
+- Recaster can tell you when a new version is out, with a short list of what changed. It is off until you turn it on (Welcome window or Settings). Converting stays 100% offline.
+- After an update, a small window shows what's new.
+
 **Security**
 - Linked pictures written in unusual but valid ways (a `>` in the address, or UTF-16 text inside the file) no longer make Word go online during a conversion. More disguises are blocked as well: fields split into pieces or written as character codes, single-quoted OpenDocument links, and RTF link fields.
 
@@ -10,6 +16,7 @@
 **Fixes**
 - `1,500 MB` is read as 1500 MB, not 1.5 MB.
 - Times just under a full minute no longer show as `0:60.00`.
+- The Welcome window is no longer squashed on smaller screens.
 
 ## 1.1.1
 A security and bug-fix release. Everyone on 1.1.0 or older should update.

@@ -38,9 +38,9 @@ UI Automation and Shell COM which file is under the pointer, and the main thread
 targets the conversion engine allows for that extension. Conversions run in bounded thread pools and call FFmpeg,
 Pillow, pypdfium2, Microsoft Office (COM) or Pandoc. An optional classic context-menu entry starts short-lived client
 processes that forward jobs to the running instance over a per-user named pipe.</p>
-<figure>{{SVG:diagrams/dfd-0-context.svg}}<figcaption><b>Figure 1 · Level-0 context DFD.</b> One process, local entities only; no network flow exists.</figcaption></figure>
+<figure>{{SVG:diagrams/dfd-0-context.svg}}<figcaption><b>Figure 1 · Level-0 context DFD.</b> One process, local entities only. Files never cross to the internet; the optional update check is the only network flow.</figcaption></figure>
 <div class="grid3">
-  <div class="card tint"><h3 class="h4">Design rules</h3><ul><li>Offline, no telemetry</li><li>Originals are read-only; outputs are new files</li><li>Everything untrusted is validated twice</li></ul></div>
+  <div class="card tint"><h3 class="h4">Design rules</h3><ul><li>100% offline conversions, no telemetry</li><li>Originals are read-only; outputs are new files</li><li>Everything untrusted is validated twice</li></ul></div>
   <div class="card tint"><h3 class="h4">Hot path stays tiny</h3><ul><li>Poll = two <code>GetAsyncKeyState</code></li><li>Popup widgets pooled, never rebuilt</li><li>Heavy libs imported lazily</li></ul></div>
   <div class="card tint"><h3 class="h4">Least privilege</h3><ul><li>Normal user, HKCU only</li><li>Arg-list subprocesses, never a shell</li><li>Private Office instance, macros off</li></ul></div>
 </div>
@@ -54,7 +54,7 @@ processes that forward jobs to the running instance over a per-user named pipe.<
 <thead><tr><th>Module</th><th>Lines</th><th>Responsibility</th><th>Key objects</th></tr></thead>
 <tbody>
 <tr><td class="k"><code>src\app.py</code></td><td>161</td><td>Entry point, single-instance mutex, CLI (<code>--convert</code>, <code>--trim</code>, <code>--welcome</code>, <code>--quit</code>, <code>--cleanup</code>), strict message validation</td><td><code>main</code>, <code>valid_msg</code>, <code>client</code></td></tr>
-<tr><td class="k"><code>src\tray.py</code></td><td>734</td><td>Qt application: tray menu, 25 ms poll, hover handling, job start/progress/done, trim, IPC dispatch, help/welcome</td><td><code>App</code>, <code>Bridge</code> (signals)</td></tr>
+<tr><td class="k"><code>src\tray.py</code></td><td>805</td><td>Qt application: tray menu, 25 ms poll, hover handling, job start/progress/done, trim, IPC dispatch, help/welcome</td><td><code>App</code>, <code>Bridge</code> (signals)</td></tr>
 <tr><td class="k"><code>src\locate.py</code></td><td>385</td><td>"Which file is under (x, y)": UIA hit test, folder path per Explorer window, selection</td><td><code>Locator</code>, <code>LookupWorker</code></td></tr>
 <tr><td class="k"><code>src\engine.py</code></td><td>1444</td><td>Format tables, allow-list, input validation, output reservation, all conversions, cancellation</td><td><code>targets_for</code>, <code>convert</code>, <code>CancelToken</code></td></tr>
 <tr><td class="k"><code>src\extras.py</code></td><td>671</td><td>Share presets, size targets, image/PDF edits, lossless JPEG metadata removal, file inspection, SHA-256</td><td><code>run</code>, <code>strip_jpeg</code>, <code>inspect</code></td></tr>
@@ -64,18 +64,20 @@ processes that forward jobs to the running instance over a per-user named pipe.<
 <tr><td class="k"><code>src\jobs.py</code></td><td>209</td><td>Batches, bounded pools (light/media/office), progress throttling, cancel</td><td><code>JobManager</code>, <code>Batch</code></td></tr>
 <tr><td class="k"><code>src\hotkeys.py</code></td><td>49</td><td>Shift+1..9 quick picks: <code>RegisterHotKey</code> only while the pick list is showing, released in every other state</td><td><code>PickKeys</code></td></tr>
 <tr><td class="k"><code>src\ipc.py</code></td><td>187</td><td>Per-user named pipe server/client with DACL, size cap and timeouts</td><td><code>Server</code>, <code>send</code></td></tr>
-<tr><td class="k"><code>src\ui.py</code></td><td>1326</td><td>Popup, trim panel, settings dialog (+ the settings text table), icons, thumbnails</td><td><code>Popup</code>, <code>TrimPanel</code>, <code>SettingsDialog</code>, <code>SETTINGS_TEXT</code></td></tr>
-<tr><td class="k"><code>src\welcome.py</code></td><td>371</td><td>First-run / help window (imported only when shown)</td><td><code>Welcome</code>, <code>Switch</code></td></tr>
+<tr><td class="k"><code>src\ui.py</code></td><td>1334</td><td>Popup, trim panel, settings dialog (+ the settings text table), icons, thumbnails</td><td><code>Popup</code>, <code>TrimPanel</code>, <code>SettingsDialog</code>, <code>SETTINGS_TEXT</code></td></tr>
+<tr><td class="k"><code>src\welcome.py</code></td><td>399</td><td>First-run / help window (imported only when shown)</td><td><code>Welcome</code>, <code>Switch</code></td></tr>
+<tr><td class="k"><code>src\updates.py</code></td><td>113</td><td>Optional daily check for a new version (off by default); the "What's new" list. The only file that can use the network</td><td><code>due</code>, <code>parse</code>, <code>fetch</code></td></tr>
+<tr><td class="k"><code>src\news.py</code></td><td>118</td><td>"What's new" and "new version" window (imported only when shown)</td><td><code>News</code></td></tr>
 <tr><td class="k"><code>src\shellmenu.py</code></td><td>153</td><td>HKCU "Convert to…" cascading verbs: install / uninstall / up-to-date check</td><td><code>install</code>, <code>uninstall</code></td></tr>
-<tr><td class="k"><code>src\prefs.py</code></td><td>92</td><td>Settings + smart chip order, sanitised on load, atomic writes</td><td><code>Prefs</code>, <code>DEFAULTS</code>, <code>LIMITS</code></td></tr>
-<tr><td class="k"><code>src\common.py</code></td><td>303</td><td>Paths, logging, safe exe lookup, command lines, autostart, state, docs/links, JSON I/O</td><td><code>find_exe</code>, <code>command_line</code>, <code>repair_autostart</code></td></tr>
+<tr><td class="k"><code>src\prefs.py</code></td><td>93</td><td>Settings + smart chip order, sanitised on load, atomic writes</td><td><code>Prefs</code>, <code>DEFAULTS</code>, <code>LIMITS</code></td></tr>
+<tr><td class="k"><code>src\common.py</code></td><td>304</td><td>Paths, logging, safe exe lookup, command lines, autostart, state, docs/links, JSON I/O</td><td><code>find_exe</code>, <code>command_line</code>, <code>repair_autostart</code></td></tr>
 <tr><td class="k"><code>tools/</code></td><td></td><td>Docs build (tables generated from code), mock-up drawing, release packaging</td><td><code>build_docs.py</code>, <code>release.py</code></td></tr>
 </tbody></table>
-<h3>Import discipline</h3>
+<h3 style="break-before:page">Import discipline</h3>
 <p><code>common.py</code> and <code>app.py</code> import only the standard library, so a right-click client process starts quickly.
 <code>engine.py</code> imports Pillow, pillow-heif, pypdfium2 and win32com lazily inside the functions that need them.
-<code>welcome.py</code> is imported on first display. No module imports a networking library (verified by grep for
-<code>socket</code>, <code>urllib</code>, <code>http</code>, <code>requests</code>, <code>ssl</code>, <code>QtNetwork</code>); the only outward
+<code>welcome.py</code> and <code>news.py</code> are imported on first display. No module imports a networking library, and only
+<code>updates.py</code> can make a request (through Windows' WinHTTP); a unit test fails if that changes. The other outward
 actions are <code>webbrowser.open</code> for fixed <code>https://</code> project links and <code>os.startfile</code> for the bundled guides.</p>
 </section>
 
@@ -255,7 +257,8 @@ HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F3B2A41-…}_is1   (S
 <tr><td class="k">IPC</td><td>pipe name <code>Recaster-</code> + SHA-256(user SID)[:16]; DACL: user + SYSTEM; <code>PIPE_REJECT_REMOTE_CLIENTS</code>; <code>FILE_FLAG_FIRST_PIPE_INSTANCE</code>; inbound only; 8 KB cap; 2 s read timeout; client uses <code>SECURITY_IDENTIFICATION</code>; JSON object with exact key sets; re-validated on the main thread.</td></tr>
 <tr><td class="k">Registry</td><td>HKCU only; fully quoted commands; menu items only from the allow-list; uninstall removes verbs and Run value that point at that copy.</td></tr>
 <tr><td class="k">Persistence</td><td>JSON type/range checked on load, bounded, atomic writes.</td></tr>
-<tr><td class="k">Privacy</td><td>no network code; logs errors only without paths; <code>open_url</code> accepts only <code>https://</code>.</td></tr>
+<tr><td class="k">Privacy</td><td>conversions never use the network; logs errors only without paths; <code>open_url</code> accepts only <code>https://</code>.</td></tr>
+<tr><td class="k">Update check</td><td>off by default (<code>update_check</code>). When on: one HTTPS GET a day to <code>getrecaster.vercel.app/whats-new.json</code> through WinHTTP, certificates checked by Windows, no cookies or credentials. It sends no version, identifier or file information; like any website, the site sees the IP address. The answer is size-capped, reduced to version numbers and plain text, and never opened or run. The Download button always opens the fixed GitHub page.</td></tr>
 <tr><td class="k">Keyboard</td><td>only <code>VK_SHIFT</code> and <code>VK_ESCAPE</code> are read; no hooks, no key logging.</td></tr>
 </tbody></table>
 <h3>Residual risks</h3>
@@ -270,7 +273,7 @@ HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F3B2A41-…}_is1   (S
 <section class="chapter" id="build" data-toc="Build, packaging and release" data-sub="PyInstaller, Inno Setup, checksums, CI">
 <h2><span class="num">16</span>Build, packaging and release</h2>
 <pre><code>python -m pip install -r requirements-dev.txt     # pinned versions
-python -m pytest -q                               # 259 unit tests + 30 with real converters
+python -m pytest -q                               # 303 unit tests + 30 with real converters
 python tools\build_docs.py                        # optional: regenerate the guides (needs Edge or Chrome)
 tools\build.bat C:\path\to\ffmpeg\bin             # or: set HC_FFMPEG_DIR=... &amp; tools\build.bat</code></pre>
 <ol class="steps">
@@ -330,7 +333,7 @@ T["avif"] = ["png", "jpg", "webp", "pdf", "gif"]</code></pre>
 <section class="chapter" id="testing" data-toc="Testing guide">
 <h2><span class="num">19</span>Testing guide</h2>
 <h3>Unit tests</h3>
-<p><b>259 unit tests</b> check the app's rules inside Python, without starting another program. Another <b>30 tests run real converters</b> (ffmpeg, Word, Excel, Pandoc) on generated files, which makes 289 in total. One command runs them all:</p>
+<p><b>303 unit tests</b> check the app's rules inside Python, without starting another program. Another <b>30 tests run real converters</b> (ffmpeg, Word, Excel, Pandoc) on generated files, which makes 333 in total. One command runs them all:</p>
 <pre><code>python -m pytest -q</code></pre>
 <table><thead><tr><th>File</th><th>Covers</th></tr></thead><tbody>
 <tr><td><code>test_routes.py</code></td><td>routing table, allow-list, labels, categories, pools, output names</td></tr>
@@ -347,6 +350,7 @@ T["avif"] = ["png", "jpg", "webp", "pdf", "gif"]</code></pre>
 <tr><td><code>test_video_plan.py</code></td><td>the bitrate plan always fits the size limit</td></tr>
 <tr><td><code>test_properties.py</code></td><td>rules that must hold for any input (Hypothesis): times, sizes, page lists, CSV values, photo metadata</td></tr>
 <tr><td><code>test_offline_evasion.py</code></td><td>disguised web links in Office, OpenDocument and RTF files</td></tr>
+<tr><td><code>test_updates.py</code></td><td>update check: no request while it is off, once a day when on, says nothing about the user, wrong answers ignored; no other file can use the network</td></tr>
 <tr><td><code>test_original_kept.py</code></td><td>the original is kept when the new file lost something</td></tr>
 </tbody></table>
 <h3>Manual checklist (generated files only)</h3>

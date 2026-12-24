@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="d0-t d0-d" font-family="Segoe UI, Arial, sans-serif">
   <title id="d0-t">Level-0 context data flow diagram of Recaster</title>
-  <desc id="d0-d">Recaster is a single process on the user's PC. It exchanges data with the user, Windows Explorer, the local disk, the Windows registry (current user only), and local helper programs: FFmpeg, Microsoft Office and optionally Pandoc. There is no connection to the internet.</desc>
+  <desc id="d0-d">Recaster is a single process on the user's PC. It exchanges data with the user, Windows Explorer, the local disk, the Windows registry (current user only), and local helper programs: FFmpeg, Microsoft Office and optionally Pandoc. Files never go to the internet; the only network use is an optional check for new versions, off by default.</desc>
   <defs>
     <marker id="d0-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
     <style>
@@ -25,7 +25,7 @@
   <text x="480" y="270" text-anchor="middle" class="ps">Process 0</text>
   <text x="480" y="302" text-anchor="middle" class="pt">Recaster</text>
   <text x="480" y="326" text-anchor="middle" class="ps">tray app, one per user</text>
-  <text x="480" y="345" text-anchor="middle" class="ps">runs fully offline</text>
+  <text x="480" y="345" text-anchor="middle" class="ps">converts 100% offline</text>
 
   <!-- entities (shadowed rectangles = external entities) -->
   <g>
@@ -96,9 +96,9 @@
   <rect x="644" y="410" width="132" height="22" rx="4" class="lb"/><text x="710" y="426" text-anchor="middle" class="l">--sandbox args</text>
 
   <!-- no internet -->
-  <rect x="384" y="22" width="192" height="58" rx="29" class="no"/>
+  <rect x="350" y="22" width="260" height="58" rx="29" class="no"/>
   <text x="480" y="47" text-anchor="middle" class="not">Internet</text>
-  <text x="480" y="67" text-anchor="middle" font-size="12" fill="#9f1239">no connection, no telemetry</text>
+  <text x="480" y="67" text-anchor="middle" font-size="12" fill="#9f1239">no uploads (optional update check only)</text>
   <line x1="480" y1="82" x2="480" y2="178" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 4"/>
   <line x1="468" y1="122" x2="492" y2="146" stroke="#e11d48" stroke-width="3"/><line x1="492" y1="122" x2="468" y2="146" stroke="#e11d48" stroke-width="3"/>
 </svg>

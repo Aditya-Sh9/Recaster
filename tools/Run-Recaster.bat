@@ -1,7 +1,7 @@
 @echo off
 rem Run Recaster from a source checkout.
 rem First run: creates .venv in the project folder and installs the pinned requirements (needs Python 3.10+ and internet
-rem for pip). Later runs start straight away. The app itself never goes online.
+rem for pip). Later runs start straight away. Converting never needs the internet.
 setlocal EnableExtensions
 cd /d "%~dp0.."
 
