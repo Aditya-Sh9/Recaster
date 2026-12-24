@@ -51,7 +51,8 @@ def parse_size(text):
     if not m:
         raise E.BadInput("Type a size like 200 KB or 2 MB")
     unit = (m.group(2) or "mb")[0].lower()
-    n = int(float(m.group(1).replace(",", ".")) * {"k": KB, "m": MB, "g": 1000 * MB}[unit])
+    number = re.sub(r"^([1-9]\d{0,3}),(\d{3})$", r"\1\2", m.group(1)).replace(",", ".")   # 1,500 is 1500; 1,5 is 1.5
+    n = int(float(number) * {"k": KB, "m": MB, "g": 1000 * MB}[unit])
     if not SIZE_MIN <= n <= SIZE_MAX:
         raise E.BadInput("Pick a size between 20 KB and 4 GB")
     return n
@@ -338,6 +339,17 @@ def image_action(src, ext_in, target, dst, opts, token):
 _NOMETA = ["-map_metadata", "-1", "-map_chapters", "-1"]
 
 
+def video_plan(limit, dur, has_audio, factor=1.0):
+    """-> (video kbit/s, audio kbit/s, picture height) for `dur` seconds that must land under `limit` bytes."""
+    total = limit * 8 * 0.94 * factor / dur / 1000      # kbit/s
+    a = 0 if not has_audio else 128 if total > 1500 else 96 if total > 600 else 64 if total > 250 else 32
+    v = int(min(total - a, 12000))
+    if v < 60:
+        raise RuntimeError(f"Too long to fit {human(limit)} ({int(dur // 60)} min)")
+    height = 1080 if v >= 3000 else 720 if v >= 1400 else 540 if v >= 800 else 480 if v >= 450 else 360
+    return v, a, height
+
+
 def fit_video(src, limit, dst, progress, token):
     """Re-encode so the file lands under `limit`: bitrate = budget / duration, retry smaller if it overshoots.
     A video that is already a small enough H.264 file is only re-wrapped (instant, no quality lost)."""
@@ -352,12 +364,7 @@ def fit_video(src, limit, dst, progress, token):
             return
     factor = 1.0
     for _ in range(4):
-        total = limit * 8 * 0.94 * factor / dur / 1000      # kbit/s
-        a = 0 if not codecs.get("audio") else 128 if total > 1500 else 96 if total > 600 else 64 if total > 250 else 32
-        v = int(min(total - a, 12000))
-        if v < 60:
-            raise RuntimeError(f"Too long to fit {human(limit)} ({int(dur // 60)} min)")
-        height = 1080 if v >= 3000 else 720 if v >= 1400 else 540 if v >= 800 else 480 if v >= 450 else 360
+        v, a, height = video_plan(limit, dur, bool(codecs.get("audio")), factor)
         if E.has_nvenc():
             enc = ["-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-b:v", f"{v}k", "-maxrate", f"{v}k",
                    "-bufsize", f"{v * 2}k"]

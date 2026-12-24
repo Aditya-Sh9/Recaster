@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+**Security**
+- Linked pictures written in unusual but valid ways (a `>` in the address, or UTF-16 text inside the file) no longer make Word go online during a conversion. More disguises are blocked as well: fields split into pieces or written as character codes, single-quoted OpenDocument links, and RTF link fields.
+
+**Your files**
+- Converting a video to MP4 or MOV doesn't copy its subtitles. Recaster now says so and keeps the original, even with "Move original to the Recycle Bin" on.
+
+**Fixes**
+- `1,500 MB` is read as 1500 MB, not 1.5 MB.
+- Times just under a full minute no longer show as `0:60.00`.
+
 ## 1.1.1
 A security and bug-fix release. Everyone on 1.1.0 or older should update.
 

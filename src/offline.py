@@ -7,7 +7,7 @@ hyperlinks are left alone (nothing happens until a person clicks one).
 Limit: the old binary formats (.doc, .xls, .ppt saved in the pre-2007 layout) can't be rewritten here; Excel is
 told not to recalculate them.
 """
-import os, re, zipfile
+import html, os, re, zipfile
 
 import engine as E
 
@@ -16,7 +16,7 @@ _OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 _BLOCKED = "blocked-by-recaster"
 
 # --- Office Open XML (docx, pptx, xlsx) ---
-_REL = re.compile(rb"<(?:\w+:)?Relationship\b[^>]*>")
+_REL = re.compile(rb"""<(?:\w+:)?Relationship\b(?:[^>"']|"[^"]*"|'[^']*')*>""")   # ">" is legal inside quotes
 _REL_TARGET = re.compile(rb"""Target\s*=\s*(?:"[^"]*"|'[^']*')""")
 _REL_EXTERNAL = re.compile(rb"""\s*TargetMode\s*=\s*["']External["']""")
 _REL_HYPERLINK = re.compile(rb"""Type\s*=\s*["'][^"']*/hyperlink["']""")
@@ -31,6 +31,7 @@ _BLANK_NAME = "recaster-blank.png"
 _BLANK_PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c4944415408d763f8ffff3f"
                            "0005fe02fe0def46b80000000049454e44ae426082")
 _INSTR_TEXT = re.compile(rb"(<w:(?:del)?[iI]nstrText\b[^>]*>)([^<]*)(</w:(?:del)?[iI]nstrText>)")
+_FLD_CHAR = re.compile(rb"<w:fldChar\b[^>]*>")
 _INSTR_ATTR = re.compile(rb"""(\bw:instr\s*=\s*")([^"]*)(")""")
 _FIELD = re.compile(rb"\b(INCLUDEPICTURE|INCLUDETEXT|IMPORT|DDEAUTO|DDE|LINK)\b", re.I)
 _WEB_FUNC = re.compile(rb"(?<![A-Za-z0-9_.])(?:_xlfn\.)?(?:_xlws\.)?(?:WEBSERVICE|IMAGE|IMPORTDATA|IMPORTTEXT|IMPORTCSV|RTD)\s*\(", re.I)
@@ -39,10 +40,10 @@ _REFRESH = re.compile(rb"""\b(refreshOnLoad)\s*=\s*"(?:1|true)\"""")
 
 # --- OpenDocument (odt) ---
 _ODF_TAG = re.compile(rb"<(?:draw|text:section-source|table:table-source|script)[^>]*>")
-_ODF_HREF = re.compile(rb"""xlink:href\s*=\s*"(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//|\\\\|\.\./\.\./)[^"]*\"""")
+_ODF_HREF = re.compile(rb"""xlink:href\s*=\s*(["'])(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//|\\\\|\.\./\.\./)(?:(?!\1).)*\1""", re.S)
 
 # --- RTF ---
-_RTF_FIELD = re.compile(rb"\b(INCLUDEPICTURE|INCLUDETEXT|IMPORT|DDEAUTO|DDE)\b", re.I)
+_RTF_FIELD = re.compile(rb"\b(INCLUDEPICTURE|INCLUDETEXT|IMPORT|DDEAUTO|DDE|LINK)\b", re.I)
 _RTF_TEMPLATE = re.compile(rb"\{\\\*\\template [^{}]*\}")
 
 
@@ -88,8 +89,39 @@ def _owner(rels_name):
     return folder + base[:-5]
 
 
+def _disarm(text):
+    """Field instruction (XML-escaped bytes) -> the same bytes, or a harmless version if it would load something."""
+    plain = html.unescape(text.decode("utf-8", "replace")).encode("utf-8")      # sees through &#73;NCLUDE...
+    if not _FIELD.search(plain):
+        return text
+    return html.escape(_FIELD.sub(b"QUOTE", plain).decode("utf-8", "replace"), quote=True).encode("utf-8")
+
+
 def _clean_field(m):
-    return m.group(1) + _FIELD.sub(b"QUOTE", m.group(2)) + m.group(3)
+    return m.group(1) + _disarm(m.group(2)) + m.group(3)
+
+
+def _clean_split_fields(data):
+    """Word may spread one instruction over several runs ("INCLUDE" + "PICTURE ..."), so judge them joined up.
+    Everything between two fldChar marks belongs to the same instruction."""
+    out, pos = [], 0
+    for stop in [m.start() for m in _FLD_CHAR.finditer(data)] + [len(data)]:
+        part, pos = data[pos:stop], stop
+        texts = [m.group(2) for m in _INSTR_TEXT.finditer(part)]
+        joined = b"".join(texts)
+        if len(texts) > 1 and _disarm(joined) != joined:
+            pieces = iter([_disarm(joined)] + [b""] * (len(texts) - 1))
+            part = _INSTR_TEXT.sub(lambda m: m.group(1) + next(pieces) + m.group(3), part)
+        out.append(part)
+    return b"".join(out)
+
+
+def _as_utf8(data):
+    """XML parts may legally be UTF-16; the patterns here only read UTF-8."""
+    if not data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return data
+    text = data.decode("utf-16", "replace")
+    return re.sub(r"""(<\?xml[^>]*?)\s+encoding\s*=\s*["'][^"']*["']""", r"\1", text, count=1).encode("utf-8")
 
 
 def _clean_formula(m):
@@ -100,12 +132,14 @@ def _clean_formula(m):
 def clean_part(name, data):
     """One file from inside a zipped document -> the same bytes, or a version that can't go online."""
     low = name.lower()
+    if low.endswith((".rels", ".xml")):
+        data = _as_utf8(data)
     if low.endswith(".rels"):
         return _REL.sub(_clean_rel, data)
     if low.startswith("word/") and low.endswith(".xml"):
         if low == "word/settings.xml":
             data = _ATTACHED.sub(b"", data)
-        return _INSTR_ATTR.sub(_clean_field, _INSTR_TEXT.sub(_clean_field, data))
+        return _INSTR_ATTR.sub(_clean_field, _INSTR_TEXT.sub(_clean_field, _clean_split_fields(data)))
     if low == "xl/connections.xml":
         return _REFRESH.sub(rb'\1="0"', data)
     if low.startswith("xl/") and low.endswith(".xml"):
@@ -126,7 +160,7 @@ def _clean_zip(src, dst):
             blanked = {}
             for info in infos:
                 if info.filename.lower().endswith(".rels"):
-                    ids = _blanked_ids(zin.read(info))
+                    ids = _blanked_ids(_as_utf8(zin.read(info)))
                     if ids:
                         blanked[_owner(info.filename)] = ids
             with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:

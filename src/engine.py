@@ -538,6 +538,8 @@ def conv_media(src, ext_in, ext_out, dst, progress, token):
     if ext_in == "gif":
         return run(["-an", "-vf", EVEN] + (VP9 if ext_out == "webm" else _vcodec())
                    + (["-movflags", "+faststart"] if ext_out in ("mp4", "mov") else []))
+    if ext_out in ("mp4", "mov") and codecs.get("subtitle"):
+        token.lose("Subtitles were not copied")
     ok_v = v in ("h264", "hevc", "av1", "mpeg4")
     if ext_out == "mkv":
         # MKV can't hold MP4's own subtitle format, so those are rewritten as SRT
@@ -598,7 +600,7 @@ def parse_time(text):
 
 
 def fmt_time(sec):
-    sec = max(0.0, float(sec))
+    sec = round(max(0.0, float(sec)), 2)      # round first, or 59.999 shows as "0:60.00"
     h, rem = divmod(sec, 3600)
     m, s = divmod(rem, 60)
     return f"{int(h)}:{int(m):02d}:{s:05.2f}" if h >= 1 else f"{int(m)}:{s:05.2f}"
