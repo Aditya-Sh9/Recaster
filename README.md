@@ -36,7 +36,7 @@ Existing files are never overwritten. Everything runs on your PC.
 | 1-minute 1080p video, 60.6 MB → 17.7 MB for Discord | **3.8 s** (16× real time) |
 | 10-page scanned PDF, 10.9 MB → 0.6 MB | **0.7 s** (95% smaller) |
 | Formats | **44** input types, **231** conversion routes |
-| Tests | **216** automated |
+| Unit tests | **259**, plus 30 tests that run real conversions |
 
 Measured on a Ryzen 7 8745HX with an RTX 5060 Laptop GPU, Windows 11, on generated test files. Document formats need
 Microsoft Office or Pandoc. Run it yourself: `python tools\benchmark.py` (add `--idle dist\Recaster\Recaster.exe`
@@ -94,7 +94,7 @@ right-click menu and autostart. Debug logging: set `RECASTER_DEBUG=1`.
 ## Project layout
 ```
 src\         the app (Python): app.py entry point, tray.py, ui.py, engine.py, locate.py, jobs.py, ipc.py, ...
-tests\       pure-logic tests (python -m pytest tests)
+tests\       unit tests and real-conversion tests (python -m pytest tests)
 tools\       build.bat, Run-Recaster.bat, release.py, doc and icon generators
 assets\      Recaster.ico (generated from the drawn icon by tools\make_icon.py)
 installer\   Inno Setup script

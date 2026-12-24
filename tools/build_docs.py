@@ -46,7 +46,7 @@ SETTING_DOCS = {
                          risk="None. Precise is slower and re-encodes the video (tiny quality loss).",
                          rec="Off. Tick Precise in the panel when an exact cut matters."),
     "after_convert": dict(plain="What happens to the original file after a successful format conversion: keep it, or move it to the Recycle Bin (restorable).",
-                          risk="Low. The original goes to the Recycle Bin, not deleted for good, and only after the new file exists. Never applies to Trim, Compress, Resize or audio extraction.",
+                          risk="Low. The original goes to the Recycle Bin, not deleted for good, and only after the new file exists. If the new file left something out, such as subtitles, the original stays. Never applies to Trim, Compress, Resize or audio extraction.",
                           rec="Keep it."),
     "notify": dict(plain="When Windows notifications (toasts) appear after a job.",
                    risk="None.", rec="Smart."),
@@ -121,8 +121,8 @@ def settings_cards_friendly():
                     f"<td>{html.escape(d['plain'])}</td>"
                     f"<td><span class='badge b-acc'>{html.escape(short_default)}</span></td>"
                     f"<td class='rec-cell'>{html.escape(d['rec'])}</td></tr>")
-    return ("<table class='settings' style='table-layout:fixed'><colgroup><col style='width:25%'><col style='width:42%'>"
-            "<col style='width:11%'><col style='width:22%'></colgroup><thead><tr><th>Setting (as in the app)</th>"
+    return ("<table class='settings' style='table-layout:fixed'><colgroup><col style='width:25%'><col style='width:38%'>"
+            "<col style='width:15%'><col style='width:22%'></colgroup><thead><tr><th>Setting (as in the app)</th>"
             "<th>What it means</th><th>Default</th><th>We recommend</th></tr></thead><tbody>" + "".join(rows) +
             "</tbody></table>")
 

@@ -56,9 +56,9 @@ processes that forward jobs to the running instance over a per-user named pipe.<
 <tr><td class="k"><code>src\app.py</code></td><td>161</td><td>Entry point, single-instance mutex, CLI (<code>--convert</code>, <code>--trim</code>, <code>--welcome</code>, <code>--quit</code>, <code>--cleanup</code>), strict message validation</td><td><code>main</code>, <code>valid_msg</code>, <code>client</code></td></tr>
 <tr><td class="k"><code>src\tray.py</code></td><td>734</td><td>Qt application: tray menu, 25 ms poll, hover handling, job start/progress/done, trim, IPC dispatch, help/welcome</td><td><code>App</code>, <code>Bridge</code> (signals)</td></tr>
 <tr><td class="k"><code>src\locate.py</code></td><td>385</td><td>"Which file is under (x, y)": UIA hit test, folder path per Explorer window, selection</td><td><code>Locator</code>, <code>LookupWorker</code></td></tr>
-<tr><td class="k"><code>src\engine.py</code></td><td>1442</td><td>Format tables, allow-list, input validation, output reservation, all conversions, cancellation</td><td><code>targets_for</code>, <code>convert</code>, <code>CancelToken</code></td></tr>
-<tr><td class="k"><code>src\extras.py</code></td><td>664</td><td>Share presets, size targets, image/PDF edits, lossless JPEG metadata removal, file inspection, SHA-256</td><td><code>run</code>, <code>strip_jpeg</code>, <code>inspect</code></td></tr>
-<tr><td class="k"><code>src\offline.py</code></td><td>173</td><td>Removes web links from Office files before Office opens them</td><td><code>prepare</code></td></tr>
+<tr><td class="k"><code>src\engine.py</code></td><td>1444</td><td>Format tables, allow-list, input validation, output reservation, all conversions, cancellation</td><td><code>targets_for</code>, <code>convert</code>, <code>CancelToken</code></td></tr>
+<tr><td class="k"><code>src\extras.py</code></td><td>671</td><td>Share presets, size targets, image/PDF edits, lossless JPEG metadata removal, file inspection, SHA-256</td><td><code>run</code>, <code>strip_jpeg</code>, <code>inspect</code></td></tr>
+<tr><td class="k"><code>src\offline.py</code></td><td>207</td><td>Removes web links from Office files before Office opens them</td><td><code>prepare</code></td></tr>
 <tr><td class="k"><code>src\sheets.py</code></td><td>59</td><td>Reads CSV so text, accents and leading zeros survive and formulas never run</td><td><code>read</code></td></tr>
 <tr><td class="k"><code>src\pictures.py</code></td><td>48</td><td>16-bit pictures, transparency, animations and multi-page images</td><td><code>frames</code></td></tr>
 <tr><td class="k"><code>src\jobs.py</code></td><td>209</td><td>Batches, bounded pools (light/media/office), progress throttling, cancel</td><td><code>JobManager</code>, <code>Batch</code></td></tr>
@@ -67,8 +67,8 @@ processes that forward jobs to the running instance over a per-user named pipe.<
 <tr><td class="k"><code>src\ui.py</code></td><td>1326</td><td>Popup, trim panel, settings dialog (+ the settings text table), icons, thumbnails</td><td><code>Popup</code>, <code>TrimPanel</code>, <code>SettingsDialog</code>, <code>SETTINGS_TEXT</code></td></tr>
 <tr><td class="k"><code>src\welcome.py</code></td><td>371</td><td>First-run / help window (imported only when shown)</td><td><code>Welcome</code>, <code>Switch</code></td></tr>
 <tr><td class="k"><code>src\shellmenu.py</code></td><td>153</td><td>HKCU "Convert to…" cascading verbs: install / uninstall / up-to-date check</td><td><code>install</code>, <code>uninstall</code></td></tr>
-<tr><td class="k"><code>src\prefs.py</code></td><td>80</td><td>Settings + smart chip order, sanitised on load, atomic writes</td><td><code>Prefs</code>, <code>DEFAULTS</code>, <code>LIMITS</code></td></tr>
-<tr><td class="k"><code>src\common.py</code></td><td>299</td><td>Paths, logging, safe exe lookup, command lines, autostart, state, docs/links, JSON I/O</td><td><code>find_exe</code>, <code>command_line</code>, <code>repair_autostart</code></td></tr>
+<tr><td class="k"><code>src\prefs.py</code></td><td>92</td><td>Settings + smart chip order, sanitised on load, atomic writes</td><td><code>Prefs</code>, <code>DEFAULTS</code>, <code>LIMITS</code></td></tr>
+<tr><td class="k"><code>src\common.py</code></td><td>303</td><td>Paths, logging, safe exe lookup, command lines, autostart, state, docs/links, JSON I/O</td><td><code>find_exe</code>, <code>command_line</code>, <code>repair_autostart</code></td></tr>
 <tr><td class="k"><code>tools/</code></td><td></td><td>Docs build (tables generated from code), mock-up drawing, release packaging</td><td><code>build_docs.py</code>, <code>release.py</code></td></tr>
 </tbody></table>
 <h3>Import discipline</h3>
@@ -120,7 +120,7 @@ actions are <code>webbrowser.open</code> for fixed <code>https://</code> project
 <li><b>Selection.</b> One <code>SelectedItems().Count</code>; with ≥ 2, up to 500 paths are read and cached by (HWND, count, first, last) and only used if the hovered file is part of it.</li>
 <li><b>Show.</b> Back on the main thread: drop if the pointer moved &gt; 60 px; intersect targets/actions over the selection; order by pick counts; <code>Popup.show_for</code> reuses pooled chips, places the frame near the cursor and runs a 175 ms fade and 4 px settle. Pictures request an async thumbnail; videos are never opened.</li>
 </ol>
-<div class="callout tip"><p><b>Quick picks, theme, Recycle Bin.</b> Number keys are registered as hot keys only while the pick list is up (no keyboard hook, nothing is recorded). The popup reads the Windows light/dark setting each time it shows (<code>ui.THEMES</code>). With <code>after_convert = recycle</code>, <code>engine.recycle_original</code> sends the source to the Recycle Bin only after a non-empty, different output exists, and never for actions such as Trim or Compress.</p></div>
+<div class="callout tip"><p><b>Quick picks, theme, Recycle Bin.</b> Number keys are registered as hot keys only while the pick list is up (no keyboard hook, nothing is recorded). The popup reads the Windows light/dark setting each time it shows (<code>ui.THEMES</code>). With <code>after_convert = recycle</code>, <code>engine.recycle_original</code> sends the source to the Recycle Bin only after a non-empty, different output exists, and never for actions such as Trim or Compress. A converter that leaves something out (subtitles in MP4/MOV, later frames of an animation) calls <code>token.lose</code>, and that original is always kept.</p></div>
 <div class="callout tip"><p><b>Failure handling.</b> Any exception in the lookup thread is logged and the COM objects are rebuilt on the next request (e.g. after Explorer restarts). A result for a stale position is dropped.</p></div>
 </section>
 
@@ -251,7 +251,7 @@ HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F3B2A41-…}_is1   (S
 <tr><td class="k">PDF</td><td>≤ 40 MP per rendered page (DPI lowered), ≤ 500 pages, password PDFs refused, PDFium calls serialised by a lock.</td></tr>
 <tr><td class="k">Office</td><td><code>DispatchEx</code> private instance; <code>AutomationSecurity = 3</code> (macros force-disabled); read-only open, not added to MRU; <code>UpdateLinksAtOpen</code> off and restored; alerts off; dummy password so protected files fail; 180 s watchdog kills only our PID (Word found by unique caption, Excel by HWND, PowerPoint by new PID; a shared PowerPoint is never quit or killed).</td></tr>
 <tr><td class="k">Pandoc</td><td>always <code>--sandbox</code>; <code>--</code> before the input path; raw LaTeX and raw output blocks off; only pictures inside the document's own folder are embedded. PDF is made with Word or Typst, never LaTeX or an HTML engine (they can read other files or go online).</td></tr>
-<tr><td class="k">Web links in documents</td><td><code>offline.prepare</code> gives Office a cleaned copy: linked pictures replaced by a blank one, remote templates dropped, web formulas and web fields disabled; a file that is not really an Office document is refused. CSV is parsed by <code>sheets.read</code> and written as values, so Excel never runs its formulas. Old binary <code>.doc</code>/<code>.ppt</code> files cannot be cleaned.</td></tr>
+<tr><td class="k">Web links in documents</td><td><code>offline.prepare</code> gives Office a cleaned copy: linked pictures replaced by a blank one, remote templates dropped, web formulas and web fields disabled. It sees through links written in unusual but valid ways: <code>&gt;</code> inside an address, single quotes, character codes, UTF-16 parts, and a field split over several runs. A file that is not really an Office document is refused. CSV is parsed by <code>sheets.read</code> and written as values, so Excel never runs its formulas. Old binary <code>.doc</code>/<code>.ppt</code> files cannot be cleaned.</td></tr>
 <tr><td class="k">IPC</td><td>pipe name <code>Recaster-</code> + SHA-256(user SID)[:16]; DACL: user + SYSTEM; <code>PIPE_REJECT_REMOTE_CLIENTS</code>; <code>FILE_FLAG_FIRST_PIPE_INSTANCE</code>; inbound only; 8 KB cap; 2 s read timeout; client uses <code>SECURITY_IDENTIFICATION</code>; JSON object with exact key sets; re-validated on the main thread.</td></tr>
 <tr><td class="k">Registry</td><td>HKCU only; fully quoted commands; menu items only from the allow-list; uninstall removes verbs and Run value that point at that copy.</td></tr>
 <tr><td class="k">Persistence</td><td>JSON type/range checked on load, bounded, atomic writes.</td></tr>
@@ -270,7 +270,7 @@ HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F3B2A41-…}_is1   (S
 <section class="chapter" id="build" data-toc="Build, packaging and release" data-sub="PyInstaller, Inno Setup, checksums, CI">
 <h2><span class="num">16</span>Build, packaging and release</h2>
 <pre><code>python -m pip install -r requirements-dev.txt     # pinned versions
-python -m pytest -q                               # pure-logic tests
+python -m pytest -q                               # 259 unit tests + 30 with real converters
 python tools\build_docs.py                        # optional: regenerate the guides (needs Edge or Chrome)
 tools\build.bat C:\path\to\ffmpeg\bin             # or: set HC_FFMPEG_DIR=... &amp; tools\build.bat</code></pre>
 <ol class="steps">
@@ -329,7 +329,8 @@ T["avif"] = ["png", "jpg", "webp", "pdf", "gif"]</code></pre>
 <!-- testing -->
 <section class="chapter" id="testing" data-toc="Testing guide">
 <h2><span class="num">19</span>Testing guide</h2>
-<h3>Automated (no GUI, no external tools)</h3>
+<h3>Unit tests</h3>
+<p><b>259 unit tests</b> check the app's rules inside Python, without starting another program. Another <b>30 tests run real converters</b> (ffmpeg, Word, Excel, Pandoc) on generated files, which makes 289 in total. One command runs them all:</p>
 <pre><code>python -m pytest -q</code></pre>
 <table><thead><tr><th>File</th><th>Covers</th></tr></thead><tbody>
 <tr><td><code>test_routes.py</code></td><td>routing table, allow-list, labels, categories, pools, output names</td></tr>
@@ -341,6 +342,12 @@ T["avif"] = ["png", "jpg", "webp", "pdf", "gif"]</code></pre>
 <tr><td><code>test_extras.py</code></td><td>real conversions: share limits, size targets, metadata removal, rotate/resize, PDF compress/pages/split, inspect, tabs</td></tr>
 <tr><td><code>test_pdf_engine.py</code></td><td>PDF → PNG/JPG/TXT on a hand-written PDF, multi-page naming, cleanup on failure</td></tr>
 <tr><td><code>test_fixes.py</code></td><td>offline guarantees (against a local test server), no overwriting, namesake hover, spreadsheet text, animations, metadata, error messages</td></tr>
+<tr><td><code>test_jobs.py</code></td><td>batches finish exactly once with the right counts after errors and cancels; progress; error wording</td></tr>
+<tr><td><code>test_locate_hit.py</code></td><td>which icon is under the pointer; hidden extensions never guess between two files</td></tr>
+<tr><td><code>test_video_plan.py</code></td><td>the bitrate plan always fits the size limit</td></tr>
+<tr><td><code>test_properties.py</code></td><td>rules that must hold for any input (Hypothesis): times, sizes, page lists, CSV values, photo metadata</td></tr>
+<tr><td><code>test_offline_evasion.py</code></td><td>disguised web links in Office, OpenDocument and RTF files</td></tr>
+<tr><td><code>test_original_kept.py</code></td><td>the original is kept when the new file lost something</td></tr>
 </tbody></table>
 <h3>Manual checklist (generated files only)</h3>
 <ul>

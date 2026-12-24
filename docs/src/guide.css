@@ -118,7 +118,7 @@ dl.gloss dd { margin: 0; }
 
 /* FAQ */
 .faq { font-size: 9.8pt; break-inside: avoid; background: var(--wash); border: 1px solid var(--line); border-radius: 2.5mm;
-  padding: 3mm 4mm; margin: 0 0 2.4mm; }
+  padding: 2.6mm 4mm; margin: 0 0 1.8mm; }
 .faq .h4::before { content: "?"; display: inline-block; width: 4.6mm; height: 4.6mm; border-radius: 50%;
   background: var(--warm); color: #fff; font-size: 8pt; text-align: center; line-height: 4.6mm; margin-right: 2mm; }
 .faq .h4 { margin: 0 0 1mm; }
